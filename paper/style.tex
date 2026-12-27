@@ -1,0 +1,45 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[margin=25mm,top=26mm,bottom=25mm,headheight=16pt,headsep=9mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tikz,fancyhdr}
+\ifja
+  \usepackage{luatexja-fontspec}
+  \setmainjfont[Scale=0.92,BoldFont=HaranoAjiMincho-Bold.otf]{HaranoAjiMincho-Regular.otf}
+  \setsansjfont[Scale=0.92,BoldFont=HaranoAjiGothic-Bold.otf]{HaranoAjiGothic-Medium.otf}
+  \newcommand{\bi}[2]{#2}
+\else
+  \newcommand{\bi}[2]{#1}
+\fi
+\usepackage{libertinus}
+\ifja\else\usepackage{microtype}\fi
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{142D43}
+\definecolor{sea}{HTML}{006D69}
+\definecolor{brick}{HTML}{AC471F}
+\definecolor{mist}{HTML}{EAF3F3}
+\hypersetup{colorlinks=true,urlcolor=sea,linkcolor=sea,citecolor=sea,
+ pdftitle={\bi{CST with Split Fourier Atoms for Wide Feed-Forward Networks}{Split Fourier を用いた CST の表現力と学習の幾何}},pdfauthor={\bi{Takumi Ishida}{石田 匠}}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{ink}\textbf{CST}\quad / \quad Split Fourier}
+\fancyhead[R]{\small\sffamily\color{sea}\bi{Theory draft}{理論編・草稿}\quad v0.1}
+\fancyfoot[L]{\footnotesize\sffamily\color{ink}\bi{Working manuscript}{執筆中の原稿}}
+\fancyfoot[R]{\sffamily\color{ink}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\linespread{\bi{1.07}{1.24}}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\newcommand{\parttitle}[2]{\par\refstepcounter{section}\pdfbookmark[1]{\bi{#1}{#2}}{sec\thesection}%
+{\color{ink}\Large\sffamily\bfseries\textcolor{sea}{\thesection}\quad\bi{#1}{#2}\par}\vspace{4pt}}
+\newcommand{\topic}[2]{\par\smallskip{\sffamily\bfseries\color{sea}\bi{#1}{#2}}\quad\ignorespaces}
+\newcommand{\strip}[1]{\par\smallskip\begingroup\setlength{\fboxsep}{9pt}%
+\colorbox{mist}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}\color{ink}#1\end{minipage}}\endgroup\par\smallskip}
+\newcommand{\figcap}[3]{\par{\small\textcolor{sea}{\sffamily\bfseries\bi{Figure}{図} #1}\quad\bi{#2}{#3}\par}}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\T}{^{\mathsf T}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv\,#1}}

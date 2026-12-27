@@ -1,0 +1,53 @@
+\parttitle{A function that needs all the hidden units}{中間層の全ユニットを必要とする関数}\label{sec:width}
+\bi{The approximation bound asks whether a target matrix is compressible. We now ask a
+converse question about functions. If two matrices have economical representations,
+could we have obtained the same function simply by reducing the hidden width?}
+{第\ref{sec:approximation}節では与えられた行列を圧縮できる条件を考えた。ここでは関数について逆方向から問う。
+二つの行列を少ない変数で表せるとき、中間幅を縮めても同じ関数を得られるだろうか。}
+
+\strip{\textbf{\bi{Theorem 2. Width separation.}{定理2　中間幅による表現力の差}}
+\bi{Let $D\ge8$ be divisible by four, $N=4D$, and $X\sim\mathcal N(0,I_D)$.
+For exact GELU $\sigma(t)=t\Phi(t)$~\cite{gelu}, there exists a bias-free CST block $F$
+using $N$ atoms per projection such that every $G(x)=B\sigma(Cx+b)+d$ of hidden width
+$h$ with the same activation satisfies}
+{$D$ は8以上の4の倍数、$N=4D$、$X\sim\mathcal N(0,I_D)$ とする。
+厳密な GELU $\sigma(t)=t\Phi(t)$ \cite{gelu} に対し、各射影に $N$ 個の Atom を用いるバイアスなしの CST ブロック $F$ が存在する。これと同じ活性化関数を用いる中間幅 $h$ の任意の $G(x)=B\sigma(Cx+b)+d$ に対して次式が成り立つ。}
+\begin{equation}
+ \frac1D\E\|F(X)-G(X)\|_2^2
+ \ \ge\ (1-h/D)_+ + c\,(4-h/D)_+ ,
+ \label{eq:lower}
+\end{equation}
+\bi{where $(r)_+=\max(r,0)$ and $c=b_{10}^2/(4\cdot96^2)\approx7.75\times10^{-10}$.
+Here $\Phi$ is the standard normal CDF and $b_{10}$ is defined in Section~\ref{sec:proof}.}
+{ここで $(r)_+=\max(r,0)$、$c=b_{10}^2/(4\cdot96^2)\approx7.75\times10^{-10}$ とする。
+$\Phi$ は標準正規分布の累積分布関数、$b_{10}$ は第\ref{sec:proof}節で定める係数である。}}
+
+\topic{Construction.}{構成}
+\bi{For $0\le j<N$, put $u_j=u_D(j/4+1/8,0)$ and let $U$ have rows $u_j\T$.
+Grouping indices by their remainder modulo four displays four orthonormal bases.}
+{$0\le j<N$ に対して $u_j=u_D(j/4+1/8,0)$ とおき、$U$ の第 $j$ 行を $u_j\T$ とする。
+添字を4で割った余りで分けると四つの正規直交基底が現れる。}
+\begin{center}
+\input{../figures/centers.tex}
+\end{center}
+\figcap{2}{Center positions for $D=8$. Every row contains a shifted basis. Interleaving the four
+rows yields $4D$ distinct directions on the original $D$-dimensional input.}
+{$D=8$ での中心位置。各行がシフトした基底を与える。四つの行を交互に読むと $D$ 次元の入力に対する $4D$ 個の異なる方向を得る。}
+\begin{equation}
+ U=\sum_{j=0}^{N-1} e_j u_j\T,\qquad
+ V=\frac12\sum_{j=0}^{N-1}u_j e_j\T,\qquad
+ F(x)=\tfrac12 U\T\sigma(Ux).
+ \label{eq:witness}
+\end{equation}
+\bi{Each $e_j$ is a length-$N$ integer-centered factor. Each summand uses one atom,
+and $U\T U=4I_D$. Both matrices are dense since each $u_j$ has a noninteger center.
+The transpose relation is a choice for this construction. The model allows independent projections.}
+{各 $e_j$ は長さ $N$ の整数中心の因子である。一項につき一つの Atom で表せ、$U\T U=4I_D$ が成り立つ。
+各 $u_j$ の中心は非整数なので両行列は全要素が非零である。転置関係はこの構成で選んだもので、モデルでは両射影を独立に学習できる。}
+
+\topic{Reading the bound.}{下限の読み方}
+\bi{At equal budget with $m=4$, a bias-free dense block has width $20$. For $D=256$,
+the first term alone gives $0.921875$. For $D\le h<4D$ only the small second term
+survives. It rules out arbitrary accuracy at fixed $D$ but says little about practical tolerances.}
+{$m=4$ と同数の変数を持つバイアスなしの全結合層は中間幅20である。$D=256$ では第1項だけで $0.921875$ となる。
+$D\le h<4D$ では小さな第2項のみが残る。固定した $D$ で誤差を任意に小さくすることはできないが、実用的な精度差の大きさまでは分からない。}

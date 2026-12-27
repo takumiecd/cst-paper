@@ -1,0 +1,67 @@
+\parttitle{How far does an atom move?}{Atom の更新は重みをどれだけ動かすか}\label{sec:geometry}
+\bi{A change of location has no effect when its amplitude is zero. To quantify this dependence,
+store the center as $z=\nu_n t$ with $\nu_n^2=\pi^2(1-n^{-2})/3$. This is the mean
+squared angular frequency of the grid. Write $u=u_n(z/\nu_n,\theta)$.}
+{振幅がゼロのとき位置を変えても重みは動かない。この依存性を定量化するため、
+格子上の角周波数の二乗平均を $\nu_n^2=\pi^2(1-n^{-2})/3$ とし、中心を $z=\nu_n t$ として保持する。
+以下 $u=u_n(z/\nu_n,\theta)$ と書く。}
+
+\topic{Proposition 4. Local orthogonality.}{命題4　局所直交性}
+\bi{The three vectors $u,\partial_z u,\partial_\theta u$ are mutually orthogonal.
+Their squared norms are $1,q_n(\theta),1$, respectively, with}
+{三つのベクトル $u,\partial_z u,\partial_\theta u$ は互いに直交する。二乗ノルムは順に $1,q_n(\theta),1$ であり、}
+\begin{equation}
+ q_n(\theta)=1-\frac{3n^2}{4(n^2-1)}\sin(2\theta).
+ \label{eq:q}
+\end{equation}
+\bi{The first two orthogonality identities follow by differentiating $\|u\|^2=1$.
+The center derivative multiplies the spectrum by an imaginary odd factor, while the
+angle derivative changes the real gains. Their inner product cancels in pairs.
+Squaring the angle derivative exchanges the band energies. For the center derivative,
+the gain squared is $1+s_\omega\sin(2\theta)$. Summing the squared frequencies gives}
+{最初の二つの直交関係は $\|u\|^2=1$ を微分して得る。中心微分はスペクトルに純虚数の奇関数を掛け、角度微分は実数の利得を変えるため、内積は共役対ごとに消える。
+角度微分では二帯域のエネルギーが入れ替わる。中心微分では利得の二乗が $1+s_\omega\sin(2\theta)$ となり、周波数の二乗和は次の値になる。}
+\[
+ \sum_{\Omega_n}\omega^2=\frac{n(n^2-1)}{12},\qquad
+ \sum_{\Omega_n}s_\omega\omega^2=-\frac{n^3}{16}.
+\]
+\bi{Substitution yields~\eqref{eq:q}. For $p=(a,z_o,\theta_o,z_i,\theta_i)$ let $J_r$ be the
+Jacobian of one vectorized term in~\eqref{eq:matrix}. Outer products preserve the orthogonality, so}
+{両者の比から式\eqref{eq:q}を得る。$p=(a,z_o,\theta_o,z_i,\theta_i)$ に関し、式\eqref{eq:matrix}の一項をベクトル化したヤコビアンを $J_r$ とする。外積でも直交性が保たれるため、}
+\begin{equation}
+ J_r\T J_r=\diag\!\left(1,a^2q_{n_o}(\theta_o),a^2,a^2q_{n_i}(\theta_i),a^2\right).
+ \label{eq:metric}
+\end{equation}
+
+\bi{At $\theta_o=\theta_i=0$ the four location and angle entries all equal $a^2$.
+With $A$ distinct integer sites and $|a|=\sqrt{n_o/(3A)}$, the initial matrix satisfies
+$\|W\|_F^2=n_o/3$ exactly by orthogonality.}
+{$\theta_o=\theta_i=0$ では位置と角度の4成分がすべて $a^2$ となる。
+異なる $A$ 個の整数格子点に $|a|=\sqrt{n_o/(3A)}$ で初期化すると、直交性から厳密に $\|W\|_F^2=n_o/3$ となる。}
+
+\topic{A local penalty.}{局所的な正則化}
+\bi{Stack the blocks in~\eqref{eq:metric} into a block diagonal matrix $P$. This drops
+$J_r\T J_s$ for $r\ne s$. For a bias-corrected first moment $g$, positive diagonal
+matrix $R$, step size $\eta>0$ and $\lambda\ge0$, the unique minimizer is}
+{式\eqref{eq:metric}を対角に並べた行列 $P$ は異なる Atom 間の項 $J_r\T J_s$ を省く。
+バイアス補正済み一次モーメントを $g$、正の対角行列を $R$、学習率を $\eta>0$、係数を $\lambda\ge0$ とすると、一意な最小解は}
+\begin{equation}
+ \arg\min_d\left(g\T d+\frac{d\T R d}{2\eta}+\frac\lambda2d\T P d\right)
+ =-\eta(R+\eta\lambda P)^{-1}g .
+ \label{eq:step}
+\end{equation}
+\bi{For our variant of Adam~\cite{adam}, $R$ contains the corrected RMS plus $\epsilon$. With positive
+penalty we use the preceding RMS after the first step, otherwise the current one.
+Two identical atoms with opposite amplitude updates cancel exactly, yet the penalty is
+positive. It therefore measures a sum of local displacements.}
+{Adam \cite{adam} を用いる場合、$R$ は補正済み二乗平均平方根に $\epsilon$ を加えたものとする。
+正則化が正で2ステップ目以降は直前の値、それ以外は現在の値を使う。
+同じ位置・角度の二つの Atom に逆向きの振幅更新を与えると重み変化は相殺されるが、局所変位の二乗和は正になる。}
+
+\topic{First-moment transport.}{一次モーメントの輸送}
+\bi{For one atom, the minimum-norm ambient least-squares lift of a gradient covector $b$ is
+$(J_{\rm old}^{+})\T b$. Pulling it back at the new point gives $J_{\rm new}\T(J_{\rm old}^{+})\T b$.
+The pseudoinverse explains the sensitivity near zero amplitude. We detail the numerical
+guards in Section~\ref{sec:discussion}. This operation need not preserve length.}
+{一つの Atom で勾配の履歴 $b$ を重み空間に戻す最小ノルムの最小二乗解は $(J_{\rm old}^{+})\T b$ である。更新後の座標に引き戻すと $J_{\rm new}\T(J_{\rm old}^{+})\T b$ となる。
+擬似逆行列は振幅ゼロ付近で不安定になり得るため、第\ref{sec:discussion}節の数値的な保護を用いる。この操作で長さが保存される保証はない。}

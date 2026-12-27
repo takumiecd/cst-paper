@@ -1,0 +1,11 @@
+\begin{tikzpicture}[x=0.282cm,y=1.8cm]
+\foreach \offset/\ctr/\angle/\tone/\lab in {0/7/0/ink/{7,0},19/7.4/0/sea/{7.4,0},38/7.4/45/brick/{7.4,\pi/4}}{
+\begin{scope}[xshift=\offset*0.282cm]
+\draw[black!35] (-0.4,0)--(15.4,0);
+\foreach \j in {0,...,15}{
+\pgfmathsetmacro{\h}{(cos(\angle)+sin(\angle))*(cos(11.25*(\ctr-\j))+cos(33.75*(\ctr-\j))+cos(56.25*(\ctr-\j))+cos(78.75*(\ctr-\j)))/8+(cos(\angle)-sin(\angle))*(cos(101.25*(\ctr-\j))+cos(123.75*(\ctr-\j))+cos(146.25*(\ctr-\j))+cos(168.75*(\ctr-\j)))/8}
+\draw[\tone,line width=1.05pt] (\j,0)--(\j,\h);
+\fill[\tone] (\j,\h) circle[radius=1.45pt];}
+\node[font=\small] at (7.5,-0.5) {$(t,\theta)=(\lab)$};
+\end{scope}}
+\end{tikzpicture}

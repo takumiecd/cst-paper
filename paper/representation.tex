@@ -1,0 +1,55 @@
+\parttitle{A connection with two movable endpoints}{接続の両端を連続的に動かす}
+\bi{Write a connection as a signed mass $a_r$ at a pair of locations, each augmented by a shape
+angle. Write $\xi=(t,\theta)$ for one endpoint and $\delta$ for a point mass.}
+{接続を、出力側と入力側の位置の組に置いた符号付き質量 $a_r$ として表す。各位置には形状角も添える。一端を $\xi=(t,\theta)$、点質量を $\delta$ と書く。}
+\[
+  \mu=\sum_{r=1}^A a_r\,\delta_{(\xi_{or},\xi_{ir})},\qquad
+  W_{jk}=\int \kappa_o(j,\xi_o)\,\kappa_i(k,\xi_i)\,d\mu(\xi_o,\xi_i).
+\]
+\bi{The number of masses stays fixed during training. Sampling this signed measure with
+Split Fourier factors $\kappa(j,\xi)=u_n(t,\theta)_j$ gives}
+{学習中は点質量の個数を固定する。符号測度を Split Fourier 因子 $\kappa(j,\xi)=u_n(t,\theta)_j$ で標本化すると、次の行列を得る。}
+\begin{equation}
+ W=\sum_{r=1}^{A}a_r\,u_{n_o}(t_{or},\theta_{or})\,u_{n_i}(t_{ir},\theta_{ir})\T
+ \in\R^{n_o\times n_i}. \label{eq:matrix}
+\end{equation}
+\bi{Each summand has rank at most one. Its two factors are evaluated on the output and input grids.
+To define either factor, take $n\ge8$ divisible by four, $0\le j<n$, and set}
+{各項の階数は高々1であり、二つの因子を出力と入力の格子上でそれぞれ評価する。
+いずれの軸でも長さ $n$ を8以上の4の倍数とし、$0\le j<n$ とおく。}
+\[
+ \Omega_n=\{-(n-1)/2,\ldots,(n-1)/2\},\qquad
+ s_\omega=\begin{cases}1&|\omega|<n/4,\\-1&|\omega|>n/4.\end{cases}
+\]
+\begin{equation}
+ u_n(t,\theta)_j=\frac1n\sum_{\omega\in\Omega_n}
+ (\cos\theta+s_\omega\sin\theta)\exp\!\left(\frac{2\pi\mathrm i\omega(t-j)}{n}\right).
+ \label{eq:wave}
+\end{equation}
+\bi{The frequencies are half-integers spaced one unit apart. Conjugate pairs give a real signal.
+The center $t$ changes phase, while $\theta$ changes the balance of the two bands.
+Shifting $t$ by $n$ reverses the sign.}
+{周波数は刻み1の半整数で、共役対により因子は実数値を取る。中心 $t$ は位相を、角度 $\theta$ は二帯域の配分を変える。中心を $n$ だけずらすと符号が反転する。}
+\begin{center}
+\input{../figures/factor.tex}
+\end{center}
+\figcap{1}{Samples on the same 16 sites. Moving the center distributes mass across sites.
+At $\theta=\pi/4$ the upper band vanishes. All three vectors have unit norm.}
+{同じ16点での値。中心を動かすと複数の座標に値が広がる。$\theta=\pi/4$ では高域が消える。三つともノルムは1である。}
+
+\topic{Proposition 1. Unit norm and exact interpolation.}{命題1　単位ノルムと厳密な補間}
+\bi{For every $t,\theta$, $\|u_n(t,\theta)\|_2=1$. At zero angle the inner product of two factors
+is the kernel below, evaluated at the difference of centers.}
+{任意の $t,\theta$ で $\|u_n(t,\theta)\|_2=1$。角度がともにゼロなら、二因子の内積は次の核を中心の差で評価した値となる。}
+\begin{equation}
+ K_n(d)=\frac{\sin(\pi d)}{n\sin(\pi d/n)},\qquad
+ u_n(t,0)_j=K_n(t-j),\qquad u_n(k,0)=e_k\quad(0\le k<n,\ k\in\mathbb Z).
+ \label{eq:cardinal}
+\end{equation}
+\bi{Indeed, the frequency differences are integers, so summing over $j$ cancels unequal
+frequencies. The squared norm is the average squared gain, equal to one because the bands
+have equal size. At angle zero the remaining geometric sum gives $K_n$, with removable
+singularities filled by continuity. Thus any matrix with at most $A$ nonzeros has an exact
+$A$-atom representation, using zero amplitudes as needed.}
+{実際、周波数の差は整数なので、$j$ に関して和を取ると異なる周波数の項が消える。
+二乗ノルムは帯域利得の二乗平均であり、帯域の大きさが等しいため1になる。角度ゼロでは残る等比級数が $K_n$ を与え、特異点は連続延長で定める。したがって非零要素が $A$ 個以下の行列は、余った振幅をゼロにして $A$ 個の Atom で厳密に表せる。}

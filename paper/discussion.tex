@@ -1,0 +1,55 @@
+\parttitle{Scope and connections}{理論の範囲と関連研究}\label{sec:discussion}
+\topic{Structured weights.}{構造化した重み}
+\bi{ACDC~\cite{acdc} interleaves learned diagonal matrices with fixed cosine transforms.
+DCLS~\cite{dcls} learns the positions of convolution taps by interpolation.
+Split Fourier assigns an independent center and angle to each end of a connection.
+The fixed shifts of Theorem 1 and the four interleaved grids of Theorem 2 are
+subfamilies with all angles zero. Section~\ref{sec:coordinates} isolates a representational benefit of the angle. Testing that contribution requires controlling the initialization,
+the update rule and the number of adjustable variables.}
+{ACDC \cite{acdc} は学習可能な対角行列と固定の余弦変換を交互に用いる。
+DCLS \cite{dcls} は補間によって畳み込みの各重みの位置を学習する。
+Split Fourier では接続の両端にそれぞれ独立の中心と角度を与える。
+定理1の固定シフトと定理2の四つの格子は、いずれも角度をゼロに固定した部分族である。
+第\ref{sec:coordinates}節では角度に固有の表現上の利点を示した。それを測るには初期化、更新則、学習変数の個数を制御した比較が必要である。}
+
+\topic{What the separation establishes.}{表現力の差が意味すること}
+\bi{The Gaussian expansion follows the tensor viewpoint of Ge, Lee and Ma~\cite{ge}.
+The particular spectrum in Section~\ref{sec:spectrum} comes from uniformly interleaved centers.
+The result concerns one function and a single hidden layer. Other structured matrices
+may realize the same witness. Residual paths, normalization, depth and the input
+distribution all affect the comparison. For example, a free identity skip removes
+the rank argument for the first term in~\eqref{eq:lower}.}
+{ガウス入力下の展開には Ge、Lee、Ma \cite{ge} のテンソルによる見方を用いた。
+第\ref{sec:spectrum}節のスペクトルは中心を等間隔に交互配置したことから得られる。
+結果は一つの関数と一隠れ層の比較に限られ、別の構造化行列でもこの構成を実現できる可能性がある。
+残差経路、正規化、深さ、入力分布は比較に影響する。
+例えば比較側に恒等写像の加算を自由に許すと、式\eqref{eq:lower}の第1項を与えた階数の議論は使えなくなる。}
+
+\topic{Numerical conventions.}{実装上の規約}
+\bi{In the first-moment rule of Section~\ref{sec:geometry} set $\rho=\sqrt{n_o/(3A)}$.
+The implementation clips $a_{\rm new}/a_{\rm old}$ to $[-2,2]$ in the geometry block,
+replacing it by zero for $|a_{\rm old}|\le10^{-4}\rho$. It drops the contribution of old
+geometry coordinates to the new amplitude for $|a_{\rm old}|\le10^{-2}\rho$.
+These choices modify the ideal lift. Second moments stay in their original coordinates
+by default. The derivation gives a local quadratic objective and leaves convergence open.}
+{第\ref{sec:geometry}節の一次モーメント輸送で $\rho=\sqrt{n_o/(3A)}$ とする。
+実装では位置・角度間の $a_{\rm new}/a_{\rm old}$ を $[-2,2]$ に制限し、$|a_{\rm old}|\le10^{-4}\rho$ のときゼロとする。
+$|a_{\rm old}|\le10^{-2}\rho$ なら旧位置・角度から新振幅への寄与もゼロにする。
+これらの処理により理想的な輸送式からずれが生じる。既定では二次モーメントを輸送しない。
+導出したのは局所的な二次目的関数であり、収束性は未解決である。}
+
+\topic{The empirical question.}{実験で検証する問い}
+\bi{Fix a training budget, an evaluation distribution and a loss tolerance in advance.
+Does a single multiplier $m$ work across held-out widths? A positive result over a finite
+range would establish a usable choice there. Identifying the smallest sufficient count
+or an asymptotic exponent requires additional evidence.}
+{学習予算、評価分布、損失の許容差を先に固定したとき、未使用の幅でも共通の倍率 $m$ が通用するか。
+有限の範囲で成功すれば、その範囲で使える設定を示せる。必要最小数や漸近的な指数を特定するには追加の根拠が要る。}
+
+\begingroup
+\renewcommand{\refname}{\bi{References}{参考文献}}
+\small
+\setlength{\parskip}{0pt}
+\bibliographystyle{unsrt}
+\bibliography{references}
+\endgroup

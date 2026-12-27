@@ -1,0 +1,57 @@
+\parttitle{Why the fifth tensor power suffices}{なぜ5次のテンソル積で足りるか}\label{sec:spectrum}
+\bi{The original $4D$ vectors lie in dimension $D$. Their fifth tensor powers can be
+linearly independent because multiplying inner products adds Fourier frequencies.
+The following argument also bounds how close the new vectors can be to dependence.}
+{元の $4D$ 本のベクトルは $D$ 次元に収まる。内積を掛け合わせるとフーリエ周波数が加算されるため、5次のテンソル積では線形独立になり得る。以下では線形従属にどれほど近づけるかも評価する。}
+
+\strip{\textbf{\bi{Lemma 1. Spectrum of the lifted vectors.}{補題1　テンソル積のスペクトル}}
+\bi{Let $S_p$ be the sum of $p$ independent uniform draws from $\Omega_D$.
+The $N$ eigenvalues of $K^{(p)}=V_p\T V_p$ are}
+{$S_p$ を $\Omega_D$ から独立に一様抽出した $p$ 個の値の和とする。$K^{(p)}=V_p\T V_p$ の $N$ 個の固有値は}
+\[
+ \lambda_r=N\Pr(S_p\equiv r\!\!\!\pmod{N}),\qquad
+ r\in -p(D-1)/2+\{0,1,\ldots,N-1\}.
+\]
+\bi{In particular, $K^{(5)},K^{(6)}\succeq I_N/96$.}
+{である。特に $K^{(5)},K^{(6)}\succeq I_N/96$ が成り立つ。}}
+
+\topic{Proof.}{証明}
+\bi{By~\eqref{eq:cardinal} and the quarter-grid spacing of the centers,}
+{式\eqref{eq:cardinal}と中心間隔が格子の4分の1であることから、}
+\[
+ K^{(p)}_{j\ell}=\langle u_j,u_\ell\rangle^p
+ =\left(\frac1D\sum_{\omega\in\Omega_D}e^{2\pi\mathrm i\omega(j-\ell)/N}\right)^p
+ =\E\,e^{2\pi\mathrm i S_p(j-\ell)/N}.
+\]
+\bi{The vectors $(e^{2\pi\mathrm i r j/N})_{j=0}^{N-1}$ have squared norm $N$ and are mutually
+orthogonal since the differences of the residues are integers. Grouping the expectation
+by residues proves the spectral formula. For $p\le4$ the support has $p(D-1)+1<N$
+points, so full rank is impossible.}
+{ベクトル $(e^{2\pi\mathrm i r j/N})_{j=0}^{N-1}$ は二乗ノルムが $N$ であり、剰余の差は整数なので互いに直交する。
+期待値を剰余ごとに分ければ固有値の式を得る。$p\le4$ では和の取り得る値が $p(D-1)+1<N$ 個しかなく、階数が $N$ に届かない。}
+
+\topic{A uniform lower bound.}{一様な下限}
+\bi{For $p=5$ choose each representative $s$ in $[-2D+1/2,2D-1/2]$. Its distance
+to either endpoint of the support is at least}
+{$p=5$ で各剰余の代表 $s$ を $[-2D+1/2,2D-1/2]$ に取る。分布の台のどちらの端からも、少なくとも次の距離がある。}
+\[
+ \frac{5(D-1)}2-\left(2D-\frac12\right)=\frac D2-2=:a.
+\]
+\bi{The count of ordered sums is symmetric and nondecreasing up to the center.
+Indeed, convolution with the uniform counts replaces each value by a sliding sum of
+$D$ terms. Moving toward the center adds a term at least as close to the old center as
+the one removed, so induction preserves both properties. At distance $a$ from the lower
+endpoint we count five nonnegative integers summing to $a$. Since $a<D$, no upper
+constraint binds. Every residue therefore has eigenvalue at least}
+{順序付きの和の個数は中心に関して対称で、中心まで単調非減少である。
+一様な個数列との畳み込みは長さ $D$ の移動和であり、中心に近づくとき、新たに加わる項は外れる項と同じかそれ以上に元の中心に近い。従って二つの性質は帰納的に保存される。
+下端から距離 $a$ での個数は、和が $a$ の五つの非負整数の組数である。$a<D$ なので各整数の上限は効かない。よって全固有値の下限は}
+\[
+ \frac{4}{D^4}\binom{D/2+2}{4}
+ =\frac{(1+4/D)(1-4/D^2)}{96}\ \ge\ \frac1{96}.
+\]
+\bi{Finally $K^{(6)}=K^{(5)}\odot K^{(1)}$, with $\odot$ the entrywise product.
+The Schur product theorem applied to $K^{(5)}-I_N/96$ and $K^{(1)}$ gives the same
+bound because $K^{(1)}$ has unit diagonal. This proves the lemma.}
+{最後に $\odot$ を要素積とすると、$K^{(6)}=K^{(5)}\odot K^{(1)}$ となる。
+$K^{(5)}-I_N/96$ と $K^{(1)}$ にシューア積定理を適用する。$K^{(1)}$ の対角がすべて1なので同じ下限を得る。以上で補題が示された。}

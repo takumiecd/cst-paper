@@ -1,0 +1,58 @@
+\parttitle{What do the centers and angles add?}{中心と角度を独立に動かす効果}\label{sec:coordinates}
+\bi{The shifted basis in Theorem 1 ties all fractional positions on each axis and fixes both
+angles to zero. We remove these restrictions separately. Throughout, $n=4q\ge8$.}
+{定理1のシフト基底では、各軸で全中心の小数部分を揃え、両角度をゼロに固定した。
+二つの制約を別々に緩めたときの効果を調べる。以下 $n=4q\ge8$ とする。}
+
+\topic{Proposition 2. Independent centers.}{命題2　個別の中心}
+\bi{Two atoms suffice for the $n\times n$ matrix below. In any single shifted basis of
+Section~\ref{sec:approximation}, every approximation $\widehat W$ using $1\le A\le n/2$ coefficients satisfies}
+{次の $n\times n$ 行列は2個の Atom で表せる。一方、第\ref{sec:approximation}節のどの単一シフト基底でも、係数を $1\le A\le n/2$ 個使う任意の近似 $\widehat W$ に対して}
+\[
+ W=e_0 u_n(0,0)\T+e_1 u_n(1/2,0)\T,\qquad
+ \|W-\widehat W\|_F^2\ge\frac{1}{2\pi^2 A}.
+\]
+\bi{Indeed, for any input shift $\delta$, at least one of $t=0,1/2$ is at distance at least
+$1/4$ from $\delta+\mathbb Z$. In that row of $WQ_n(\delta)$ take the $2A$ closest grid
+points to $t$, modulo $n$. Each has a representative with $|d|=|t-\delta-k|\le A$.
+Equation~\eqref{eq:cardinal} gives $|K_n(d)|\ge 1/(\sqrt2\pi A)$.
+The output rotation preserves column norms. At most $A$ of these columns can receive a
+coefficient, leaving at least $A$ whole columns unrepresented. Squaring and adding proves
+the bound. In fact all $n$ columns have positive norm, so exact recovery needs at least $n$ terms.}
+{が成り立つ。入力シフト $\delta$ をどう選んでも $t=0,1/2$ の一方は $\delta+\mathbb Z$ から $1/4$ 以上離れる。
+$WQ_n(\delta)$ の対応する行で、周期 $n$ を考慮して $t$ に最も近い $2A$ 点を取る。
+それぞれ $|d|=|t-\delta-k|\le A$ となる代表を選べ、式\eqref{eq:cardinal}から $|K_n(d)|\ge 1/(\sqrt2\pi A)$ である。
+出力側の直交変換は列ノルムを保つ。係数を置けるのは高々 $A$ 列で、少なくとも $A$ 列が丸ごと残る。二乗して足せば下限を得る。
+実際には全 $n$ 列のノルムが正なので、厳密な再現には $n$ 項以上が必要である。}
+
+\topic{Proposition 3. Spectral shape.}{命題3　スペクトルの形状}
+\bi{Even with freely chosen centers, the single factor $v=u_n(0,\pi/4)$ requires at least
+$q+1$ zero-angle factors for exact recovery. More precisely,}
+{中心を自由に選んでも、角度ゼロの因子だけで $v=u_n(0,\pi/4)$ を厳密に再現するには $q+1$ 個以上が必要である。より詳しくは、}
+\[
+ \left\|v-\sum_{\ell=1}^r a_\ell u_n(t_\ell,0)\right\|_2^2
+ \ge \frac{(q+1-r)_+}{2n(q+1)} .
+\]
+\bi{Write $z_k$ for the coefficient inside the sum in~\eqref{eq:wave} at $\omega=k+1/2$,
+including the center phase but excluding $1/n$ and the sampling phase.
+Then $\|v\|^2=\sum_k |z_k|^2/n$. Form $T(z)_{ij}=z_{q-1+i-j}$ for $0\le i,j\le q$.
+A zero-angle factor gives a single exponential in $k$, hence a rank-one matrix.
+For $v$ the indices run from $-1$ to $2q-1$, giving $\sqrt2$ on and above the diagonal and
+zero below. Its inverse is the first-difference matrix divided by $\sqrt2$, with operator
+norm at most $\sqrt2$. Thus every singular value is at least $1/\sqrt2$.}
+{式\eqref{eq:wave}で $\omega=k+1/2$ における利得に中心の位相を掛けた値を $z_k$ とする。
+標本化の位相と $1/n$ は含めず、$\|v\|^2=\sum_k|z_k|^2/n$ となる。
+$0\le i,j\le q$ に対し $T(z)_{ij}=z_{q-1+i-j}$ と置く。
+角度ゼロでは $z_k$ は一つの複素指数列であり、行列の階数は1である。
+$v$ では添字は $-1$ から $2q-1$ までで、対角線上とその上側は $\sqrt2$、下側はゼロとなる。
+逆行列は一次差分行列を $\sqrt2$ で割ったもので、作用素ノルムは $\sqrt2$ 以下である。
+従って全特異値が $1/\sqrt2$ 以上となる。}
+
+\bi{A rank-$r$ approximation incurs squared Frobenius error at least $(q+1-r)_+/2$ by
+restriction to its null space. Each spectral error appears at most $q+1$ times in the
+matrix. Parseval's identity yields the claim. The same bound applies to $e_0v\T$ by
+restricting the error to its first row. The bound decreases with $n$ and does not imply a
+linear cost at fixed positive tolerance.}
+{近似行列の零空間に制限すると、階数 $r$ 以下でのフロベニウス誤差の二乗は少なくとも $(q+1-r)_+/2$ である。
+各周波数の誤差は行列中で高々 $q+1$ 回現れるため、パーセバルの等式から結論を得る。
+$e_0v\T$ にも第1行を見れば同じ下限が成り立つ。下限は $n$ とともに小さくなり、正の許容誤差を固定した場合に線形個が必要とは言えない。}

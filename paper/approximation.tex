@@ -1,0 +1,67 @@
+\parttitle{When a linear budget suffices}{幅に比例する個数で近似できる条件}\label{sec:approximation}
+\bi{Let $Q_n(\delta)$ have columns $u_n(k+\delta,0)$ for $k=0,\ldots,n-1$. Equation~\eqref{eq:cardinal}
+makes $Q_n$ orthogonal at every real shift. Fix two shifts and write $Q_o,Q_i$ for the
+corresponding matrices. For a target $W$, form the coefficients $B=Q_o\T WQ_i$ and
+order their magnitudes $b_1\ge b_2\ge\cdots$, padding with zeros.}
+{列を $u_n(k+\delta,0)$、$k=0,\ldots,n-1$ とする行列を $Q_n(\delta)$ と書く。
+式\eqref{eq:cardinal}より、どの実数シフトでも $Q_n$ は直交行列である。
+出力と入力にそれぞれシフトを固定し、対応する行列を $Q_o,Q_i$ とする。
+目標の重み $W$ に対して $B=Q_o\T WQ_i$ を求め、要素の絶対値を $b_1\ge b_2\ge\cdots$ と並べ、末尾をゼロで埋める。}
+\strip{\textbf{\bi{Theorem 1. A sufficient condition for approximation.}{定理1　近似の十分条件}}
+\bi{Let $B_A$ keep the $A$ largest entries in magnitude and set $\widehat W_A=Q_oB_AQ_i\T$.
+This is a Split Fourier matrix with at most $A$ atoms. For $A=mD\ge1$,}
+{$B_A$ は絶対値の大きい順に $A$ 個の要素を残した行列とする。$\widehat W_A=Q_oB_AQ_i\T$ は高々 $A$ 個の Atom で表せる。$A=mD\ge1$ のとき、}
+\[
+ \frac{\|W-\widehat W_A\|_F^2}{D}=\frac1D\sum_{j>A} b_j^2
+ \ \le\ \frac{C^2}{2s-1}m^{1-2s}
+ \quad\bi{if}{\text{ただし}}\quad b_j\le C(D/j)^s,\quad s>1/2 .
+\]
+\bi{The equality holds without a decay assumption. The inequality is uniform in $D$
+when $C,s$ are independent of $D$.}
+{等式に減衰の仮定は不要である。$C,s$ が幅に依存しなければ不等式は $D$ に関して一様となる。}}
+\topic{Proof.}{証明}
+\bi{Each retained coefficient multiplies the outer product of two shifted basis vectors.
+Orthogonal invariance of the Frobenius norm gives the equality and shows that no choice
+of $A$ terms in this fixed basis does better. Bound the tail by integrating
+$C^2D^{2s}x^{-2s}$ from $A$ to infinity and divide by $D$. Independently moving atoms can
+only reduce the infimum of the error.}
+{残した各係数はシフトした基底ベクトル同士の外積に掛かる。フロベニウスノルムの直交不変性から等式を得る。
+この固定基底での $A$ 項近似としては最適である。
+残差を $C^2D^{2s}x^{-2s}$ の $A$ から無限大までの積分で抑え、$D$ で割ればよい。
+各位置を独立に動かせる場合、誤差の下限値はさらに小さくなり得る。}
+
+\topic{Example.}{例}
+\bi{The square matrix $W=Q_D(1/2)$ has no zero entries and all its singular values are one.
+Choosing $Q_o=W$ and $Q_i=I_D$ gives $B=I_D$. Exactly $D$ atoms suffice and fewer
+cannot work, since each contributes rank at most one. Any rank-$r$ approximation
+with $r<D$ incurs squared Frobenius error at least $D-r$.}
+{正方行列 $W=Q_D(1/2)$ は全要素が非零で、特異値はすべて1である。
+$Q_o=W,\ Q_i=I_D$ を選ぶと $B=I_D$ なので $D$ 個の Atom で厳密に表せる。
+各項の階数は高々1なのでこれが最小である。階数 $r<D$ の近似ではフロベニウス誤差の二乗が少なくとも $D-r$ 残る。}
+
+\topic{From a matrix to a block.}{行列からブロックへ}
+\bi{Define $e(W)=\|W-\widehat W\|_F/\sqrt D$ and $M(Z)=\|\E ZZ\T\|_{\op}^{1/2}$.
+Let $Y=\sigma(UX)$, take an $L$-Lipschitz activation and set
+$\widehat f(X)=\widehat V\sigma(\widehat U X)$. Adding and subtracting $\widehat VY$ gives}
+{$e(W)=\|W-\widehat W\|_F/\sqrt D$、$M(Z)=\|\E ZZ\T\|_{\op}^{1/2}$ と定める。
+$Y=\sigma(UX)$、$\sigma$ のリプシッツ定数を $L$ とし、$\widehat f(X)=\widehat V\sigma(\widehat U X)$ とおく。
+$\widehat VY$ を足し引きすると、}
+\begin{equation}
+ \left(\frac{\E\|f(X)-\widehat f(X)\|^2}{D}\right)^{1/2}
+ \le M(Y)e(V)+L\|\widehat V\|_{\op} M(X)e(U).
+ \label{eq:blockbound}
+\end{equation}
+\bi{This follows from the triangle inequality in $L^2$ and
+$\E\|RZ\|^2=\operatorname{tr}(R\,\E[ZZ\T]R\T)\le M(Z)^2\|R\|_F^2$.
+The bound requires control of the uncentered second moment. A common nonzero mean
+across hidden units can make $M(Y)$ grow with width.}
+{$L^2$ の三角不等式と $\E\|RZ\|^2=\operatorname{tr}(R\,\E[ZZ\T]R\T)\le M(Z)^2\|R\|_F^2$ を用いた。
+必要なのは中心化前の二次モーメントの制御である。中間層の各座標が共通の非零平均を持つと $M(Y)$ は幅とともに増え得る。}
+
+\topic{What to measure.}{何を測るか}
+\bi{For a fixed tolerance, a width-independent $m$ suffices if both tails obey the bound
+and the factors multiplying $e(U),e(V)$ remain uniformly bounded. These are testable
+assumptions on a family of targets. The calculation gives neither a universal minimum
+atom count nor a prediction of language-model loss after training.}
+{両射影の係数が減衰条件を満たし、$e(U),e(V)$ に掛かる量も一様有界なら、固定した許容誤差に対して幅によらない $m$ を選べる。
+これらは対象とする重みの系列で検証できる仮定である。一般の最小 Atom 数や学習後の言語モデルの損失はこの計算から決まらない。}

@@ -1,0 +1,8 @@
+\begin{tikzpicture}[x=1.52cm,y=.55cm]
+\foreach \row/\shift/\txt/\tone in {0/.125/1/ink,1/.375/3/sea,2/.625/5/brick,3/.875/7/ink}{
+\node[anchor=east,font=\small] at (-.12,-\row) {$\delta=\txt/8$};
+\draw[black!15] (0,-\row)--(8,-\row);
+\foreach \k in {0,...,7}{\fill[\tone] (\k+\shift,-\row) circle[radius=2.55pt];}}
+\foreach \k in {0,...,8}{\draw[black!22,dotted] (\k,.5)--(\k,-3.45);
+\node[font=\footnotesize] at (\k,-3.95) {$\k$};}
+\end{tikzpicture}

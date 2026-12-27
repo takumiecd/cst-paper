@@ -1,0 +1,13 @@
+/output/
+__pycache__/
+*.pyc
+.ruff_cache/
+.DS_Store
+*.aux
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.log
+*.out
+*.synctex.gz

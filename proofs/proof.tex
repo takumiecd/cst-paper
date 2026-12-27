@@ -1,0 +1,61 @@
+\parttitle{Proof of Theorem 2}{定理2の証明}\label{sec:proof}
+\topic{The linear contribution.}{線形成分}
+\bi{For a square-integrable vector function $f$, the orthogonal projection onto linear
+functions of $X$ has coefficient matrix $\E[f(X)X\T]$. Since $\Phi(t)+\Phi(-t)=1$,
+the odd part of~\eqref{eq:witness} is}
+{二乗可積分なベクトル値関数 $f$ の $X$ に関する線形関数への直交射影は、係数行列 $\E[f(X)X\T]$ を持つ。
+$\Phi(t)+\Phi(-t)=1$ から式\eqref{eq:witness}の奇関数成分は}
+\[
+ \tfrac12(F(x)-F(-x))=\tfrac14 U\T Ux=x .
+\]
+\bi{The even part is orthogonal to $X$, so the coefficient is $I_D$.
+For $G$ the coefficient is $B\,\E[\sigma(CX+b)X\T]$, of rank at most $h$ even with
+biases. Its squared Frobenius distance from $I_D$ is at least $(D-h)_+$, by restricting
+to its null space. This is the first contribution before dividing by $D$.}
+{となる。偶関数成分は $X$ と直交するため係数は $I_D$ である。
+$G$ の係数は $B\,\E[\sigma(CX+b)X\T]$ であり、バイアスを許しても階数は高々 $h$ となる。
+この行列の零空間に制限すれば、$I_D$ とのフロベニウス距離の二乗は少なくとも $(D-h)_+$ である。これが $D$ で割る前の第1項となる。}
+
+\topic{An even contribution.}{偶数次の成分}
+\bi{Use normalized probabilists' Hermite polynomials $H_k$, defined by
+$e^{tz-t^2/2}=\sum_{k\ge0}H_k(z)t^k/\sqrt{k!}$. For unit vectors $u,v$, taking the expectation
+of the product of two generating functions gives $e^{st\langle u,v\rangle}$, hence}
+{確率論で用いるエルミート多項式を $e^{tz-t^2/2}=\sum_{k\ge0}H_k(z)t^k/\sqrt{k!}$ で正規化する。
+単位ベクトル $u,v$ に対する二つの母関数の積の期待値は $e^{st\langle u,v\rangle}$ となるため、}
+\[
+ \E[H_k(u\T X)H_\ell(v\T X)]={\bf1}_{k=\ell}\langle u,v\rangle^k .
+\]
+\bi{Thus at each degree the map $H_k(u\T X)\mapsto u^{\otimes k}$ preserves inner products
+and extends linearly to the span. Keep the output coordinate as one extra tensor index.
+For $Z\sim\mathcal N(0,1)$, Gaussian translation and integration by parts give}
+{よって次数ごとに $H_k(u\T X)\mapsto u^{\otimes k}$ は内積を保ち、線形包へ拡張できる。
+出力座標を別の添字として残す。$Z\sim\mathcal N(0,1)$ に対し、正規分布の平行移動と部分積分から、}
+\begin{align*}
+ \E[\sigma(Z+t)]&=\E[\sigma(Z)e^{tZ-t^2/2}]
+ =t\Phi(t/\sqrt2)+e^{-t^2/4}/(2\sqrt\pi),\\
+ b_{10}&=\E[\sigma(Z)H_{10}(Z)]=\sqrt{10!}\,[t^{10}]\E[\sigma(Z+t)]\\
+ &=\frac{\sqrt{10!}}{2\sqrt\pi}
+ \left(\frac{1}{9\cdot4^4\cdot4!}-\frac{1}{4^5\cdot5!}\right)\ne0 .
+\end{align*}
+\topic{The rank obstruction.}{階数による制約}
+\bi{Let $V_p$ have columns $u_j^{\otimes p}$. Group the output index and five input
+indices as rows and the remaining five as columns. The degree-ten tensor of $F$ becomes}
+{列を $u_j^{\otimes p}$ とする行列を $V_p$ とする。出力と五つの入力添字を行に、残る五つの入力添字を列にまとめると、$F$ の10次テンソルは}
+\begin{equation}
+ M_F=\frac{b_{10}}2\sum_j u_j^{\otimes6}(u_j^{\otimes5})\T
+ =\frac{b_{10}}2 V_6 V_5\T .\label{eq:flat}
+\end{equation}
+\bi{Each nonconstant hidden unit of $G$ is a scalar function of a single unit direction
+$w\T X$. Its degree-ten part is a multiple of $H_{10}(w\T X)$, so it contributes at most
+rank one under the same grouping. Constants contribute zero. Thus $\rank M_G\le h$.}
+{一方、$G$ の定数でない各ユニットは単位方向 $w$ への射影 $w\T X$ の一変数関数である。
+10次成分は $H_{10}(w\T X)$ の定数倍であり、同じ行列化で階数は高々1となる。定数項の寄与はゼロなので $\rank M_G\le h$ である。}
+
+\bi{Section~\ref{sec:spectrum} proves $V_p\T V_p\succeq I_N/96$ for $p=5,6$. Hence on the $N$-dimensional
+range of $V_5$, $M_F$ expands lengths by at least $|b_{10}|/192$. The kernel of $M_G$
+intersects this range in dimension at least $(N-h)_+$. Summing squared errors on an
+orthonormal basis of this intersection gives $c(N-h)_+$. The two degrees are orthogonal.
+Adding their bounds and dividing by $D$ proves~\eqref{eq:lower}.}
+{第\ref{sec:spectrum}節で $p=5,6$ に対し $V_p\T V_p\succeq I_N/96$ を示す。従って $V_5$ の $N$ 次元の像上で $M_F$ の出力ノルムは入力の $|b_{10}|/192$ 倍以上である。
+この像と $M_G$ の零空間の共通部分は少なくとも $(N-h)_+$ 次元ある。その正規直交基底で二乗誤差を足すと $c(N-h)_+$ を得る。
+二つの次数は直交するので、下限を加えて $D$ で割ると式\eqref{eq:lower}を得る。}
