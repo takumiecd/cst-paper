@@ -1,15 +1,15 @@
 cff-version: 1.2.0
 message: "Cite the manuscript by Takumi Ishida (石田 匠) and specify the draft version."
-title: "CST with Split Fourier Atoms for Wide Feed-Forward Networks"
+title: "Split Fourier Atoms and CSTAdam for Wide Feed-Forward Networks"
 authors:
   - family-names: Ishida
     given-names: Takumi
-version: "0.1"
+version: "0.2"
 preferred-citation:
   type: unpublished
-  title: "CST with Split Fourier Atoms for Wide Feed-Forward Networks"
+  title: "Split Fourier Atoms and CSTAdam for Wide Feed-Forward Networks"
   authors:
     - family-names: Ishida
       given-names: Takumi
   year: 2026
-  notes: "Theory draft v0.1, unreviewed."
+  notes: "Theory draft v0.2, unreviewed."

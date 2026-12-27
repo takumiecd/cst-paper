@@ -1,6 +1,6 @@
-# CST with Split Fourier Atoms for Wide Feed-Forward Networks
+# Split Fourier Atoms and CSTAdam for Wide Feed-Forward Networks
 
-**Takumi Ishida** · Theory draft v0.1 · [日本語](README.ja.md)
+**Takumi Ishida** · Theory draft v0.2 · [日本語](README.ja.md)
 
 [English PDF](pdf/cst.pdf) · [Japanese PDF](pdf/cst-ja.pdf) · [Citation](CITATION.cff) · [Review notes](REVIEW.md)
 
@@ -9,14 +9,18 @@ A Split Fourier atom has a signed amplitude and a position and shape on each axi
 With $mD$ atoms per projection, a width-$4D$ block uses $10mD$ trainable scalars.
 A bias-free dense block with the same budget has width $5m$.
 
+CSTAdam assigns a cost to each atom’s motion in weight space and transforms the stored first moment after each step. The derivation separates local identities from assumptions about how to transfer hyperparameters.
+
 ## Reading guide
 
 - [Sections 1–2](paper/representation.tex) define the representation and show how a continuous center recovers individual matrix entries.
 - [Section 3](paper/approximation.tex) gives a sufficient condition for approximation using a linear number of atoms.
 - [Section 4](paper/coordinates.tex) gives examples where tying centers or removing the shape angle increases the number of terms needed for exact recovery.
-- [Section 5](paper/geometry.tex) derives the local metric and explains the omitted interactions.
-- [Sections 6–8](paper/width.tex) construct a GELU block that no narrower single-hidden-layer network can approximate arbitrarily well under Gaussian inputs. See the [proof](proofs/proof.tex) and [spectral lemma](proofs/spectrum.tex).
-- [Section 9](paper/discussion.tex) discusses limitations and empirical questions.
+- [Sections 5–7](paper/width.tex) establish a width separation for a Gaussian input. See the [proof](proofs/proof.tex) and [spectral lemma](proofs/spectrum.tex).
+- [Sections 8](paper/geometry.tex) and [9](paper/penalty.tex) derive CSTAdam from the atom metric and bound the effect of omitting interactions.
+- [Sections 10](paper/transport.tex) and [11](paper/algorithm.tex) describe first-moment transport and the complete update order.
+- [Sections 12](paper/scaling.tex) and [13](paper/response.tex) calibrate the learning rate and regularization using $K=\eta\lambda$ and the initial output response.
+- [Section 14](paper/discussion.tex) discusses related work, limitations and empirical questions.
 
 This draft has not undergone independent review. It does not establish a minimum trained atom count or report benchmark results. The implementation lives in [torchcst](https://github.com/takumiecd/torchcst) and experiments live in [cst-research](https://github.com/takumiecd/cst-research).
 

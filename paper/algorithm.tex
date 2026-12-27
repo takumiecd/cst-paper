@@ -1,0 +1,59 @@
+\parttitle{One complete CSTAdam update}{CSTAdam の一回の更新手順}\label{sec:algorithm}
+\bi{We specify the first-moment variant with a common step size within an atom table,
+no weight decay and no second-moment transport. All vector operations on moments are elementwise. Start with $M_0=V_0=0$.
+Index the table's gradient-bearing steps by $t=1,2,\ldots$. A missing gradient skips
+the table. A zero gradient still advances the state.}
+{一つの Atom 表内では学習率を共通とし、重み減衰を使わず、一次モーメントだけを輸送する。モーメントの累積と補正は要素ごとに行う。
+$M_0=V_0=0$ から始め、表に勾配がある更新を $t=1,2,\ldots$ と数える。勾配が未設定なら表をスキップし、値がゼロの勾配なら状態を更新する。}
+
+\strip{\textbf{\bi{Algorithm 1. CSTAdam for one table}{アルゴリズム1　単一の表に対する CSTAdam}}\par
+\smallskip
+\bi{1. At $p_{t-1}$ evaluate $g_t=\nabla_p\ell_t$ and the diagonal $P$ in~\eqref{eq:metric}.}
+{1. $p_{t-1}$ で $g_t=\nabla_p\ell_t$ と式\eqref{eq:metric}の対角成分を並べた $P$ を求める。}\par
+\bi{2. Accumulate the moments and apply Adam's bias corrections~\cite{adam}.}
+{2. モーメントを更新し、Adam のバイアス補正 \cite{adam} を適用する。}
+\[
+ \begin{aligned}
+ B_t&=\beta_1 M_{t-1}+(1-\beta_1)g_t, & b_t&=B_t/(1-\beta_1^t),\\
+ V_t&=\beta_2 V_{t-1}+(1-\beta_2)g_t^{\odot2}, & \widehat V_t&=V_t/(1-\beta_2^t).
+ \end{aligned}
+\]
+\bi{3. Select the RMS history, then solve the local problem.}
+{3. 分母に使う履歴を選び、局所問題を解く。}
+\[
+ \begin{aligned}
+ s&=\begin{cases}t-1& \lambda>0,\ t>1,\\t&\bi{\text{otherwise}}{\text{それ以外}},\end{cases}
+ & R_t&=\diag\big(\sqrt{\widehat V_s}+\epsilon\big),\\
+ d_t&=-\eta(R_t+\eta\lambda P)^{-1}b_t,
+ &p_t&=p_{t-1}+d_t .
+ \end{aligned}
+\]
+\bi{4. For each atom $r$, store $M_{t,r}=\widetilde T_r(p_t,p_{t-1})B_{t,r}$. Keep $V_t$ unchanged.}
+{4. 各 Atom $r$ で $M_{t,r}=\widetilde T_r(p_t,p_{t-1})B_{t,r}$ を保存する。$V_t$ はそのまま保持する。}}
+
+\topic{Order matters.}{更新順序}
+\bi{The current step uses $B_t$ before transport. Only the next step reads $M_t$.
+For $\lambda>0$ and $t>1$ retain the previous corrected RMS before overwriting the
+second moment. Setting $\lambda=0$ switches to the current RMS. Disabling transport
+as well recovers Adam. Hence a change from positive $\lambda$ to zero alters two
+parts of the update. To isolate the penalty, hold the RMS index fixed in both arms.}
+{今回の変位には輸送前の $B_t$ を使い、$M_t$ は次の更新から読む。$\lambda>0$ かつ $t>1$ なら二次モーメントを上書きする前に直前の補正済み二乗平均平方根を保持する。
+$\lambda=0$ では今回の値に切り替わり、さらに輸送を無効にすると Adam に戻る。
+従って $\lambda$ を正からゼロにすると二つの要素が変わる。正則化だけを比較するには両条件で分母の時点を揃える。}
+
+\topic{Guarded transport.}{小振幅での保護}
+\bi{In~\eqref{eq:lift} factor the old and new amplitudes $a,a'$ out of the four geometric
+columns. The geometry-to-geometry block contains $a'/a$, and the geometry-to-amplitude
+block contains $1/a$. For $\rho=\sqrt{n_o/(3A)}$ replace these factors by}
+{式\eqref{eq:lift}で位置と角度の4列から更新前後の振幅 $a,a'$ を括り出す。
+旧位置・角度から新位置・角度への係数は $a'/a$、新振幅への係数は $1/a$ を含む。
+$\rho=\sqrt{n_o/(3A)}$ とし、二つを次で置き換える。}
+\[
+ \begin{cases}\operatorname{clip}(a'/a,-2,2)&|a|>10^{-4}\rho,\\0&\bi{\text{otherwise}}{\text{それ以外}},\end{cases}
+ \qquad
+ \begin{cases}1/a&|a|>10^{-2}\rho,\\0&\bi{\text{otherwise}}{\text{それ以外}}.\end{cases}
+\]
+\bi{The amplitude column keeps its original factors $1,a'$. This defines $\widetilde T$
+also at $a=0$. We use $\beta_1=0.9,\ \beta_2=0.999,\ \epsilon=10^{-8}$ as defaults.}
+{旧振幅に対応する列の係数 $1,a'$ は保つ。これにより $a=0$ でも $\widetilde T$ が定まる。
+既定値は $\beta_1=0.9,\ \beta_2=0.999,\ \epsilon=10^{-8}$ である。}

@@ -1,0 +1,16 @@
+\begin{center}
+\begin{tikzpicture}[x=1.18cm,y=1.18cm,>=stealth,font=\small]
+\draw[black!28] (-.28,0)--(5.5,0) node[right,ink] {$\operatorname{im}J_+$};
+\draw[black!28] (-.28,-.14)--(4.8,2.4) node[right,ink] {$\operatorname{im}J_-$};
+\fill[mist] (0,0)--(3.6,1.8)--(3.6,0)--cycle;
+\draw[->,line width=1.1pt,ink] (0,0)--(3.6,1.8) node[above left] {$y_*$};
+\draw[->,line width=1.1pt,sea] (0,0)--(3.6,0) node[midway,below] {$\Pi_+y_*$};
+\draw[->,brick,dashed,line width=.85pt] (3.6,0)--(3.6,1.8)
+ node[midway,right] {$(I-\Pi_+)y_*$};
+\draw[ink] (3.41,0)--(3.41,.19)--(3.6,.19);
+\fill[ink] (0,0) circle[radius=1.2pt];
+\end{tikzpicture}
+\end{center}
+\figcap{3}{A two-dimensional example in weight space. Lifting the history after transport
+recovers the teal component. The squared length of the dashed arrow is the loss in~\eqref{eq:loss}.}
+{重み空間の二次元の例。輸送後の履歴を重み空間に戻すと水平の成分が残る。破線の矢印の長さの二乗が式\eqref{eq:loss}で失われる量である。}

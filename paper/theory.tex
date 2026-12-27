@@ -2,26 +2,26 @@
 \begin{document}
 \pdfbookmark[0]{CST}{title}
 {\fontsize{23}{27}\selectfont\sffamily\bfseries\color{ink}
-\bi{CST with Split Fourier Atoms\\for Wide Feed-Forward Networks}
-{Split Fourier を用いた CST の\\表現力と学習の幾何}\par}
+\bi{Split Fourier Atoms and CSTAdam\\for Wide Feed-Forward Networks}
+{Split Fourier による広い中間層の表現\\と CSTAdam による学習}\par}
 \smallskip
 {\large\textbf{\bi{Takumi Ishida}{石田 匠}}}\par
 \smallskip
 \strip{\textbf{\bi{Abstract}{要旨}}\quad
-\bi{In CST, each atom of a feed-forward weight matrix has a signed amplitude,
-two continuous locations and two spectral shape angles. At zero angles, integer locations recover individual
-weights exactly. A common fractional shift gives an orthonormal matrix dictionary and a
-sufficient condition for approximation with a linear parameter budget. One angle can suppress a band that would otherwise require a number of zero-angle atoms growing with width. We construct
-a width-$4D$ GELU network using $4D$ atoms per projection for which every narrower
-one-hidden-layer network incurs positive Gaussian mean-square error. The proof separates
-the loss of linear rank from the loss of nonlinear features. We derive the local metric
-of an atom and specify which terms are dropped in a practical optimizer.}
-{CST では重み行列を構成する各 Atom に符号付き振幅、二つの連続位置、二つのスペクトル形状角を持たせる。
-角度ゼロの整数位置で個々の重みを厳密に再現でき、共通の端数だけ位置をずらすと行列空間の正規直交基底を得る。
-これを用いて、幅に比例するパラメータ数で近似できる十分条件を示す。
-また、角度の調整で一つの Atom が消せる帯域を、角度ゼロのまま同じ形で再現するには幅に比例する個数が必要な例を示す。さらに、各射影に $4D$ 個の Atom を使う中間幅 $4D$ の GELU ネットワークで、
-より狭い一隠れ層ネットワークのガウス入力下での平均二乗誤差が正の下限を持つ例を構成する。
-証明では線形の階数と非線形特徴の寄与を分離する。また、単一 Atom の局所計量から、実用上の更新則が省く項を特定する。}}
+\bi{We study how to keep a wide hidden layer while reducing the number of trainable
+weights. A Split Fourier atom represents a connection by a signed amplitude, two
+continuous positions and two spectral angles. We give a sufficient condition for
+approximation with a linear parameter budget and construct a width-$4D$ GELU block
+that no narrower single-hidden-layer network can approximate arbitrarily well under
+Gaussian inputs. To train the atoms, we derive CSTAdam from the local geometry of
+the represented matrix. It penalizes changes in each atom and transports gradient
+history as the coordinates move. We bound the effect of dropping interactions,
+characterize the ideal transport, and separate exact step identities from a two-point
+calibration rule for varying widths and atom counts.}
+{学習変数を減らしながら、広い中間層を保つ方法を考える。Split Fourier は一つの接続を符号付き振幅、二つの連続位置、二つの形状角で表す。
+幅に比例する変数で近似できる十分条件を示し、ガウス入力の下でより狭い一隠れ層ネットワークでは任意精度に近似できない中間幅 $4D$ の GELU ブロックを構成する。
+さらに、重み行列の局所幾何から学習則 CSTAdam を導く。各 Atom の変位にコストを課し、座標の変化に合わせて勾配履歴を輸送する。相互作用を省く影響を評価し、理想的な輸送の性質を示す。
+幅と個数に応じた学習率の設定では、厳密に成立する更新式の性質と、二点で校正する応答モデルを区別する。}}
 \smallskip
 \parttitle{What does a parameter buy?}{学習変数の数と中間層の幅}
 \bi{Consider one bias-free feed-forward block, with each input represented by a column.
@@ -51,15 +51,19 @@ Split Fourier & $4D$ & $10mD$ & $5m/(4D)$\\
 \end{tabular*}
 \end{center}
 \bi{For example, $D=1024$ and $m=112$ give either 4096 hidden coordinates or 560 at the same
-parameter count. This arithmetic raises two separate questions. Which target weights
+parameter count. Which target weights
 admit accurate compression? Can a wide block realize a function that a narrow block
 cannot approximate? Sections~\ref{sec:approximation} and~\ref{sec:width} answer these questions under explicit assumptions.}
 {例えば $D=1024,\ m=112$ では、同数の学習変数で中間幅はそれぞれ4096と560になる。
-ここから二つの問いが生まれる。どのような重みなら精度を保って圧縮できるか。広い層で表現できて狭い層では近似しきれない関数はあるか。第\ref{sec:approximation}節と第\ref{sec:width}節で仮定を明示して答える。}
+どのような重みなら精度を保って圧縮できるか。広い層で表現できて狭い層では近似しきれない関数はあるか。第\ref{sec:approximation}節と第\ref{sec:width}節で仮定を明示して答える。}
 
-\bi{All counts refer to the two projections. The cost of synthesizing or applying the matrices,
-storing activations, and optimizing the rest of a model must be assessed separately.}
-{表の計数は二つの射影に限る。行列の合成や適用、活性の保存、他の層の学習に要するコストは別途評価する必要がある。}
+\bi{A second problem is how to train these coordinates. Doubling an amplitude doubles
+the effect of a small shift in position. Sections~\ref{sec:geometry}--\ref{sec:response}
+use this dependence to design and calibrate the optimizer. The counts above cover
+only the two projections. They do not determine execution cost or peak memory.}
+{この表現をどう学習するかも重要である。振幅を倍にすると、同じ微小な位置変化が重みに及ぼす影響も倍になる。
+第\ref{sec:geometry}～\ref{sec:response}節ではこの性質から更新則を設計し、校正方法を示す。
+表は両射影の変数数を示す。実行時間やピークメモリは別の量である。}
 \clearpage
 \input{representation.tex}
 \clearpage
@@ -67,13 +71,23 @@ storing activations, and optimizing the rest of a model must be assessed separat
 \clearpage
 \input{coordinates.tex}
 \clearpage
-\input{geometry.tex}
-\clearpage
 \input{width.tex}
 \clearpage
 \input{../proofs/proof.tex}
 \clearpage
 \input{../proofs/spectrum.tex}
+\clearpage
+\input{geometry.tex}
+\clearpage
+\input{penalty.tex}
+\clearpage
+\input{transport.tex}
+\clearpage
+\input{algorithm.tex}
+\clearpage
+\input{scaling.tex}
+\clearpage
+\input{response.tex}
 \clearpage
 \input{discussion.tex}
 \end{document}

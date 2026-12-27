@@ -1,0 +1,44 @@
+\parttitle{Scaling the penalty with width and count}{幅と Atom 数に合わせた正則化}\label{sec:scaling}
+\bi{We first choose $K=\eta\lambda$ to control the relative damping of a center coordinate.
+We then choose $\eta$ to control an output change. These are separate calibration goals.
+Both concern the initial state, before any moment has been transported.}
+{まず $K=\eta\lambda$ を選んで中心座標の更新が抑えられる割合を調整する。
+次に $\eta$ を選んで出力の変化量を調整する。二つの校正は、どちらもモーメント輸送が始まる前の初期状態を対象とする。}
+
+\topic{An exact first-step identity.}{初回更新の恒等式}
+\bi{Initialize $A=mD$ distinct sites with zero angles, as in Section~\ref{sec:geometry}.
+Let $c_o=n_o/D$, equal to $4$ for the up projection and $1$ for the down projection.
+For a stored center coordinate $z$, put $u=|g_z|/|a|$. Since $|a|=\sqrt{c_o/(3m)}$,
+$P_{zz}=a^2$ and $R_{zz}=|g_z|+\epsilon$, the fraction in~\eqref{eq:step} satisfies}
+{第\ref{sec:geometry}節のように $A=mD$ 個の異なる格子点を角度ゼロで初期化する。
+$c_o=n_o/D$ は拡大射影で4、縮小射影で1となる。保存された中心座標 $z$ について $u=|g_z|/|a|$ とおく。
+$|a|=\sqrt{c_o/(3m)}$、$P_{zz}=a^2$、$R_{zz}=|g_z|+\epsilon$ より、式\eqref{eq:step}の比は}
+\begin{equation}
+ \alpha_z=\frac{|a|u+\epsilon}{|a|u+\epsilon+K a^2},
+ \qquad
+ K=(\alpha_z^{-1}-1)\left(\frac{u}{|a|}+\frac{\epsilon}{a^2}\right).
+ \label{eq:retention}
+\end{equation}
+\bi{At zero gradient this is the ratio of multipliers. Both updates are zero.}
+{勾配ゼロでは更新量はどちらもゼロとなり、$\alpha_z$ は勾配に掛ける係数の比を表す。}
+\input{../figures/damping.tex}
+
+\topic{A conditional scaling rule.}{仮定に基づくスケーリング則}
+\bi{Suppose a representative $u$ in a fixed projection role scales as $D^{-1/2}$ with
+negligible dependence on $m$, and $|a|u\gg\epsilon$. Then holding $\alpha_z$ fixed
+gives $K\propto\sqrt{m/D}$. The width assumption would hold for the RMS of $u$
+if, conditional on the initial table, the vectorized weight gradient had mean zero and covariance $(\gamma^2/D)I$:
+the normalized center tangent has unit norm. Actual gradients need not be isotropic.}
+{同じ種類の射影で $u$ の代表値が $D^{-1/2}$ に比例し、$m$ にほぼ依存せず、$|a|u\gg\epsilon$ と仮定する。
+$\alpha_z$ を一定に保つと $K\propto\sqrt{m/D}$ を得る。例えば初期座標を条件とする重み勾配ベクトルが平均ゼロ、共分散 $(\gamma^2/D)I$ を持つとき、正規化した中心の接ベクトルは単位長なので $u$ の二乗平均平方根はこの幅依存性を持つ。
+実際の勾配が等方的とは限らない。}
+\begin{equation}
+ K(D,m)=K_0\sqrt{\frac{m}{m_0}\frac{D_0}{D}} .
+ \label{eq:scale}
+\end{equation}
+\bi{The reference value $K_0$ is a design choice at $(D_0,m_0)$. Sharing $K$ across both
+projections preserves the proposed scaling within each role. It need not equalize their
+retained fractions. With very small gradients the $\epsilon/a^2$ term matters, and
+amplitudes follow a different rule since $P_{aa}=1$.}
+{基準点 $(D_0,m_0)$ での $K_0$ は設計値である。両射影で $K$ を共有しても射影ごとのスケーリングは保てるが、両者の比 $\alpha_z$ が等しくなる保証はない。
+勾配が小さいと $\epsilon/a^2$ の項を無視できない。振幅は $P_{aa}=1$ なので別の依存性を持つ。}

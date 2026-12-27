@@ -1,0 +1,63 @@
+\parttitle{Calibrating a feed-forward step}{初回の出力変化による学習率の校正}\label{sec:response}
+\bi{Fix the inputs to each block, the first gradients and $K$ from~\eqref{eq:scale}.
+Stack the block outputs into a vector $F(p)$ with $L$ scalar entries. Only the atom
+coordinates vary. Write $s=d_P/\eta$ and $\|v\|_{\rm rms}=\|v\|_2/\sqrt L$.}
+{各ブロックの入力、初回の勾配、式\eqref{eq:scale}の $K$ を固定する。
+各ブロックの出力を全 $L$ 成分のベクトル $F(p)$ に並べ、Atom の座標だけを動かす。
+$s=d_P/\eta$、$\|v\|_{\rm rms}=\|v\|_2/\sqrt L$ と書く。}
+\begin{equation}
+ H(D,m)=\|\mathrm DF(p)[s]\|_{\rm rms},\qquad
+ \|F(p+\eta s)-F(p)\|_{\rm rms}=\eta H(D,m)+O(\eta^2).
+ \label{eq:response}
+\end{equation}
+\bi{For one input $x$, write $\dot U,\dot V$ for the weight derivatives along $s$.
+The chain rule gives the response of the block in~\eqref{eq:ffn} as}
+{一つの入力 $x$ に対して $s$ 方向の重みの微分を $\dot U,\dot V$ と書く。
+式\eqref{eq:ffn}のブロックの応答は連鎖律から}
+\[
+ \dot f(x)=\dot V\sigma(Ux)+V\big[\sigma'(Ux)\odot(\dot U x)\big].
+\]
+\bi{Thus $H$ includes interactions that the penalty omits. A Jacobian--vector product
+evaluates it without forming the full Jacobian. The remainder in~\eqref{eq:response}
+is local to a smooth block and a fixed direction.}
+{となる。従って $H$ には正則化で省いた相互作用も入る。ヤコビアンとベクトルの積を使えば全ヤコビアンの構築は不要である。
+式\eqref{eq:response}の剰余は滑らかなブロックで方向を固定したときの局所評価である。}
+
+\topic{Why two coefficients?}{二つの係数の意味}
+\bi{Partition each table into $m$ groups of $D$ atoms and let $y_j$ be group $j$'s
+contribution across tables to $\mathrm DF(p)[s]/\sqrt L$. The exact squared response is
+$mS+m(m-1)C$, where $S$ is the average $\|y_j\|^2$ and $C$ the average inner product
+over distinct ordered pairs for $m>1$. If these averages vary slowly over the calibration
+range, approximate $H^2$ by $bm+cm^2$ with $b\approx S-C$ and $c\approx C$.}
+{各表を $D$ 個ずつ $m$ 群に分け、全表で第 $j$ 群が $\mathrm DF(p)[s]/\sqrt L$ に寄与する分を $y_j$ とする。
+$\|y_j\|^2$ の平均を $S$、異なる順序対の内積の平均を $C$ とすれば、$m>1$ で応答の二乗は厳密に $mS+m(m-1)C$ である。
+校正する範囲で両平均の変動が小さいと仮定し、$b\approx S-C,\ c\approx C$ として $H^2$ を $bm+cm^2$ で近似する。}
+\strip{\textbf{\bi{Two-point rule.}{二点校正則}}\quad
+\bi{At $D_0$ evaluate $H_1,H_2$ at $m_1<m_2$ with the respective values of $K$. For a target RMS change $\tau>0$, use}
+{基準幅 $D_0$ で $m_1<m_2$ のそれぞれに対応する $K$ を使い、応答 $H_1,H_2$ を測る。目標とする変化量を $\tau>0$ とし、}
+\[
+ c=\frac{H_2^2/m_2-H_1^2/m_1}{m_2-m_1},\qquad
+ b=H_1^2/m_1-cm_1,\qquad
+ \eta=\frac{\tau}{\sqrt{bm+cm^2}},\qquad\lambda=\frac{K(D,m)}{\eta}.
+\]
+\bi{Require $bm+cm^2>0$. Choose both hyperparameters once at initialization.}
+{とする。$bm+cm^2>0$ を条件とし、学習開始時に一度だけ両方の値を決める。}}
+\bi{If $b,c>0$, the step varies as $m^{-1/2}$ when the linear term dominates and as
+$m^{-1}$ when the quadratic term dominates. Transfer to other widths assumes the
+response remains comparable. A finite-step mismatch, a change of data or a shift
+in correlations can invalidate this approximation. Matching the initial response
+does not determine the best final loss.}
+{$b,c>0$ のとき、一次項が支配的なら学習率は $m^{-1/2}$、二次項が支配的なら $m^{-1}$ に比例する。
+別の幅への適用には応答が同程度に保たれるという仮定を置く。有限の歩幅、データの変更、群間の相関の変化で近似は崩れ得る。
+初回応答を揃えても最終損失を最小にする設定は決まらない。}
+
+\topic{Worked example.}{計算例}
+\bi{Take illustrative values $H_1^2=5$ at $m_1=4$ and $H_2^2=32$ at $m_2=16$.
+Then $b=1$ and $c=1/16$. At $m=8$ the rule gives $\eta=\tau/\sqrt{12}$.
+If we double $D$ at this fixed count ratio and keep the same response model, $\eta$
+stays fixed while $K$ and $\lambda$ both decrease by a factor of $\sqrt2$.
+One can set $\tau$ to the RMS change of a reference block on the same inputs.}
+{例として $m_1=4$ で $H_1^2=5$、$m_2=16$ で $H_2^2=32$ と仮定する。
+$b=1,\ c=1/16$ となり、$m=8$ では $\eta=\tau/\sqrt{12}$ である。
+この倍率と応答モデルを保って幅 $D$ を倍にすると、$\eta$ は変わらず、$K$ と $\lambda$ はともに $1/\sqrt2$ 倍になる。
+$\tau$ には同じ入力に対する基準ブロックの出力変化の二乗平均平方根を使える。}

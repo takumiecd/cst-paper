@@ -4,6 +4,7 @@ import argparse
 import math
 
 import torch
+from check_optimizer import check_optimizer
 from torch.nn.functional import gelu
 
 
@@ -181,4 +182,5 @@ if __name__ == "__main__":
         check_coordinates(size)
         check_width(size)
     check_hermite()
+    check_optimizer(_wave, metric, check, args.torchcst)
     print("All manuscript checks passed.")

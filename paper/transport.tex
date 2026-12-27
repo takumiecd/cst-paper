@@ -1,0 +1,54 @@
+\parttitle{Transporting gradient history}{座標が動いた後の勾配履歴}\label{sec:transport}
+\bi{A gradient entry is the pairing of a weight-space gradient with one column of the
+Jacobian. The column changes after a step. For example, if only the amplitude changes
+from $a$ to $a'$, each center or angle derivative is multiplied by $a'/a$ for $a\ne0$.
+A sign reversal changes the meaning of the stored gradient.}
+{勾配の各成分は、重み空間の勾配とヤコビアンの一列との内積である。更新するとその列も変わる。
+例えば振幅だけが $a$ から $a'$ に変わると、中心と角度の偏微分は $a\ne0$ で $a'/a$ 倍になる。
+振幅が符号を変えると、同じ重み空間の勾配に対応する座標勾配の符号も逆になる。}
+
+\topic{Lift and pull back.}{重み空間での復元と引き戻し}
+\bi{Work with a single atom. Let $J_-,J_+$ denote its Jacobians before and after a step,
+and $b$ its stored first moment. Among minimizers of $\|J_-\T y-b\|^2$, take the
+one of least Euclidean norm. The Moore--Penrose inverse gives}
+{一つの Atom に着目する。更新前後のヤコビアンを $J_-,J_+$、一次モーメントを $b$ とする。
+$\|J_-\T y-b\|^2$ を最小にする重み空間のベクトルのうち、ノルムが最小のものを採る。
+ムーア・ペンローズ擬似逆行列を使うと、}
+\begin{equation}
+ y_*=(J_-^+)\T b,\qquad b'=J_+\T y_* = Tb,\qquad
+ T=J_+\T J_- (J_-\T J_-)^+ .
+ \label{eq:lift}
+\end{equation}
+\bi{This transports a gradient covector. Applying a parameter displacement with the same
+five numbers would define a different operation.}
+{となる。輸送するのは勾配を表す共変ベクトルである。同じ5成分をパラメータの変位として扱う場合とは変換則が異なる。}
+
+\strip{\textbf{\bi{Proposition 6. Information retained by ideal transport.}{命題6　理想的な輸送が保持する情報}}\quad
+\bi{Set $P_\pm=J_\pm\T J_\pm$ and $\Pi_\pm=J_\pm J_\pm^+$. For any $b$,}
+{$P_\pm=J_\pm\T J_\pm$、$\Pi_\pm=J_\pm J_\pm^+$ とおく。任意の $b$ に対し、}
+\begin{equation}
+ b\T P_-^+b-(Tb)\T P_+^+(Tb)=\|(I-\Pi_+)y_*\|^2 .
+ \label{eq:loss}
+\end{equation}
+\bi{For $b=J_-\T y$ the transported value is $J_+\T\Pi_-y$.}
+{$b=J_-\T y$ のとき輸送結果は $J_+\T\Pi_-y$ となる。}}
+\bi{Indeed the old quadratic form is $\|y_*\|^2$. Lifting the transported history gives
+$(J_+^+)\T J_+\T y_*=\Pi_+y_*$. Orthogonal decomposition proves the identity,
+including rank-deficient points. Thus an ambient gradient in the old tangent space
+is pulled back exactly. Components perpendicular to that space were never observed.}
+{旧座標での二次形式は $\|y_*\|^2$ に等しい。輸送した履歴を再び重み空間に戻すと
+$(J_+^+)\T J_+\T y_*=\Pi_+y_*$ になる。直交分解から、階数が落ちる場合も含めて等式が従う。
+旧接空間に含まれる重み勾配は新座標に正確に引き戻せる。旧接空間に垂直な成分は元の座標勾配に現れない。}
+
+\input{../figures/transport.tex}
+
+\topic{Cost and limits.}{計算量と限界}
+\bi{The cross product $J_+\T J_-$ is only $5\times5$. Each entry factors into products
+of one-dimensional inner products since $\langle uv\T,xy\T\rangle_F=(u\T x)(v\T y)$.
+These overlaps and their derivatives follow from the two finite band sums
+in~\eqref{eq:wave}. Evaluating the geometric sums in closed form gives constant work
+per atom for transport. The identity in~\eqref{eq:loss} applies before clipping and
+does not bound the Euclidean norm of $Tb$.}
+{$J_+\T J_-$ は $5\times5$ 行列である。$\langle uv\T,xy\T\rangle_F=(u\T x)(v\T y)$ より各成分は軸ごとの内積の積に分解できる。
+式\eqref{eq:wave}の二帯域の有限等比級数とその微分を閉形式で評価すれば、輸送の計算量は Atom あたり定数となる。
+式\eqref{eq:loss}はクリップ前の恒等式であり、$Tb$ の通常のユークリッドノルムを抑えるものではない。}

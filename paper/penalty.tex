@@ -1,0 +1,56 @@
+\parttitle{CSTAdam as a regularized local step}{局所目的関数から CSTAdam を導く}\label{sec:penalty}
+\bi{Consider a single update. Hold fixed the bias-corrected first moment $b$, a positive
+diagonal matrix $R$ of gradient scales, and the geometry at the current point. For step
+size $\eta>0$ and penalty $\lambda\ge0$, we minimize}
+{一回の更新に着目し、バイアス補正済みの一次モーメント $b$、勾配の尺度を表す正の対角行列 $R$、現在の座標での計量を固定する。学習率を $\eta>0$、正則化係数を $\lambda\ge0$ とし、次式を最小化する。}
+\begin{equation}
+ Q_P(d)=b\T d+\frac{1}{2\eta}d\T R d+\frac{\lambda}{2}d\T P d .
+ \label{eq:objective}
+\end{equation}
+\bi{The linear term uses the stored gradient history. The second term prices movement
+in parameter coordinates. The third assigns a cost to the motion induced in each
+atom's matrix. Penalizing displacement leaves an unchanged weight unpenalized.}
+{第1項は勾配履歴を使って進みたい方向を表す。第2項はパラメータ空間での変位、第3項は各 Atom が表す行列の変位にコストを課す。重みが大きくても、座標を動かさない限り第3項はゼロである。}
+
+\strip{\textbf{\bi{Proposition 5. The local step.}{命題5　局所問題の解}}\quad
+\bi{Write $K=\eta\lambda$ and $\mathcal H=R+KP$. The unique minimizer and its coordinate form are}
+{$K=\eta\lambda$、$\mathcal H=R+KP$ とおく。一意な最小解とその成分表示は}
+\begin{equation}
+ d_P=-\eta \mathcal H^{-1}b,\qquad
+ (d_P)_j=-\frac{\eta b_j}{R_{jj}}\,
+ \underbrace{\frac{1}{1+KP_{jj}/R_{jj}}}_{\alpha_j}.
+ \label{eq:step}
+\end{equation}
+\bi{The retained fraction $\alpha_j$ is in $(0,1]$ even at zero amplitude.}
+{となる。補正前の歩幅に対する比 $\alpha_j$ は振幅ゼロでも $(0,1]$ に入る。}}
+\bi{Indeed $P\succeq0$, so $\mathcal H/\eta$ is positive definite. Setting the gradient to zero
+gives~\eqref{eq:step}. Holding $R,b,\eta$ fixed, $d_P\T P d_P$ is nonincreasing in
+$\lambda$ by entrywise inspection. This does not guarantee descent of the training loss
+because $b$ can disagree with the current gradient.}
+{$P\succeq0$ よりヘッセ行列 $\mathcal H/\eta$ は正定値で、勾配をゼロとおくと式\eqref{eq:step}を得る。
+$R,b,\eta$ を固定すれば、各成分の式から $d_P\T P d_P$ は $\lambda$ に対して単調非増加となる。
+$b$ の方向は現在の勾配と異なり得るので、学習損失の減少までは保証しない。}
+
+\topic{Effect of the omitted terms.}{省いた相互作用の影響}
+\bi{Let $d_G$ minimize the same model with $G$ in place of $P$. Define
+$\|d\|_{\mathcal H}^2=d\T \mathcal H d$ and $E=K\mathcal H^{-1/2}(G-P)\mathcal H^{-1/2}$. Then}
+{$Q_P$ の $P$ を $G$ に置き換えた問題の解を $d_G$ とする。
+$\|d\|_{\mathcal H}^2=d\T \mathcal H d$、$E=K\mathcal H^{-1/2}(G-P)\mathcal H^{-1/2}$ と定めると、}
+\begin{equation}
+ \|d_P-d_G\|_{\mathcal H}\le \|E\|_{\op}\,\|d_G\|_{\mathcal H} .
+ \label{eq:perturb}
+\end{equation}
+\bi{Subtracting the two optimality equations gives
+$\mathcal H^{1/2}(d_P-d_G)=E \mathcal H^{1/2}d_G$. The bound is informative when cross-atom
+interactions are weak relative to the regularized diagonal. It compares two local
+models, both of which omit nonlinear terms. Computing $E$ is unnecessary for the step.}
+{両者の最適性条件を引くと $\mathcal H^{1/2}(d_P-d_G)=E \mathcal H^{1/2}d_G$ となり、不等式が従う。
+正則化後の対角成分に比べて Atom 間の相互作用が弱いときに有用な評価である。
+比較する二つの局所モデルはともに非線形項を省いている。実際の更新で $E$ を求める必要はない。}
+
+\topic{Two distinct controls.}{二つの調整量}
+\bi{At a fixed state and fixed $R$, replacing $(\eta,\lambda)$ by $(k\eta,\lambda/k)$
+for $k>0$ multiplies $d_P$ by $k$ without changing its direction. This separates
+step length from the coordinate reweighting controlled by $K$ for a single update.}
+{同じ状態と同じ $R$ で $(\eta,\lambda)$ を $(k\eta,\lambda/k)$ に変えると、$k>0$ に対し $d_P$ は向きを保って $k$ 倍になる。
+一回の更新に限れば、歩幅と $K$ が決める各座標の相対的な重みを分けて調整できる。}

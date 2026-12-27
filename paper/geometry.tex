@@ -1,4 +1,4 @@
-\parttitle{How far does an atom move?}{Atom の更新は重みをどれだけ動かすか}\label{sec:geometry}
+\parttitle{From atom coordinates to weight geometry}{Atom の座標と重み行列の幾何}\label{sec:geometry}
 \bi{A change of location has no effect when its amplitude is zero. To quantify this dependence,
 store the center as $z=\nu_n t$ with $\nu_n^2=\pi^2(1-n^{-2})/3$. This is the mean
 squared angular frequency of the grid. Write $u=u_n(z/\nu_n,\theta)$.}
@@ -39,29 +39,29 @@ $\|W\|_F^2=n_o/3$ exactly by orthogonality.}
 {$\theta_o=\theta_i=0$ では位置と角度の4成分がすべて $a^2$ となる。
 異なる $A$ 個の整数格子点に $|a|=\sqrt{n_o/(3A)}$ で初期化すると、直交性から厳密に $\|W\|_F^2=n_o/3$ となる。}
 
-\topic{A local penalty.}{局所的な正則化}
-\bi{Stack the blocks in~\eqref{eq:metric} into a block diagonal matrix $P$. This drops
-$J_r\T J_s$ for $r\ne s$. For a bias-corrected first moment $g$, positive diagonal
-matrix $R$, step size $\eta>0$ and $\lambda\ge0$, the unique minimizer is}
-{式\eqref{eq:metric}を対角に並べた行列 $P$ は異なる Atom 間の項 $J_r\T J_s$ を省く。
-バイアス補正済み一次モーメントを $g$、正の対角行列を $R$、学習率を $\eta>0$、係数を $\lambda\ge0$ とすると、一意な最小解は}
+\topic{Which movement should be penalized?}{どの変位にコストを課すか}
+\bi{Let $p$ now collect the entire table, $J=[J_1\,\cdots\,J_A]$ and $d=(d_1,\ldots,d_A)$.
+For a fixed table, Taylor expansion yields
+$\|W(p+d)-W(p)\|_F^2=d\T Gd+O(\|d\|^3)$ with $G=J\T J$.
+We keep the diagonal blocks $P=\operatorname{blockdiag}_r(J_r\T J_r)$, so}
+{ここからは $p$ を全 Atom の座標、$J=[J_1\,\cdots\,J_A]$、$d=(d_1,\ldots,d_A)$ とする。
+固定した $p$ でテイラー展開すると、$G=J\T J$ に対して
+$\|W(p+d)-W(p)\|_F^2=d\T Gd+O(\|d\|^3)$ となる。
+対角ブロック $P=\operatorname{blockdiag}_r(J_r\T J_r)$ を残すと、}
 \begin{equation}
- \arg\min_d\left(g\T d+\frac{d\T R d}{2\eta}+\frac\lambda2d\T P d\right)
- =-\eta(R+\eta\lambda P)^{-1}g .
- \label{eq:step}
+ d\T Gd=\underbrace{\sum_r\|J_r d_r\|^2}_{d\T P d}
+       +2\sum_{r<s}\langle J_r d_r,J_s d_s\rangle .
+ \label{eq:cross}
 \end{equation}
-\bi{For our variant of Adam~\cite{adam}, $R$ contains the corrected RMS plus $\epsilon$. With positive
-penalty we use the preceding RMS after the first step, otherwise the current one.
-Two identical atoms with opposite amplitude updates cancel exactly, yet the penalty is
-positive. It therefore measures a sum of local displacements.}
-{Adam \cite{adam} を用いる場合、$R$ は補正済み二乗平均平方根に $\epsilon$ を加えたものとする。
-正則化が正で2ステップ目以降は直前の値、それ以外は現在の値を使う。
-同じ位置・角度の二つの Atom に逆向きの振幅更新を与えると重み変化は相殺されるが、局所変位の二乗和は正になる。}
+\bi{The first term is exact for the linearized motion of the individual atoms. An equivalent
+interpretation is $\E_\xi\|\sum_r \xi_rJ_r d_r\|^2=d\T P d$ for independent uniform
+signs $\xi_r$. This identity introduces no randomness into training.}
+{第1項は各 Atom を個別に線形化した変位の二乗和に厳密に等しい。
+独立に等確率で正負を取る符号 $\xi_r$ に対して $\E_\xi\|\sum_r \xi_rJ_r d_r\|^2=d\T P d$ とも書ける。
+学習時に符号をサンプリングする必要はない。}
 
-\topic{First-moment transport.}{一次モーメントの輸送}
-\bi{For one atom, the minimum-norm ambient least-squares lift of a gradient covector $b$ is
-$(J_{\rm old}^{+})\T b$. Pulling it back at the new point gives $J_{\rm new}\T(J_{\rm old}^{+})\T b$.
-The pseudoinverse explains the sensitivity near zero amplitude. We detail the numerical
-guards in Section~\ref{sec:discussion}. This operation need not preserve length.}
-{一つの Atom で勾配の履歴 $b$ を重み空間に戻す最小ノルムの最小二乗解は $(J_{\rm old}^{+})\T b$ である。更新後の座標に引き戻すと $J_{\rm new}\T(J_{\rm old}^{+})\T b$ となる。
-擬似逆行列は振幅ゼロ付近で不安定になり得るため、第\ref{sec:discussion}節の数値的な保護を用いる。この操作で長さが保存される保証はない。}
+\bi{For two identical atoms, opposite amplitude increments cancel and equal increments
+reinforce. In the two cases $d\T Gd$ is zero and twice $d\T Pd$, respectively.
+The diagonal approximation can err in either direction, even for arbitrarily small steps.}
+{同一の二つの Atom に大きさの等しい振幅更新を与えると、逆向きなら打ち消し合い、同じ向きなら強め合う。
+$d\T Gd$ はそれぞれゼロと $d\T Pd$ の2倍になる。微小な更新でも対角近似は過大にも過小にもなり得る。}
