@@ -148,6 +148,44 @@ def check_width(d):
     print(f"D={d:3d}   min eigenvalue of sixth Gram = {eigen.min():.9f}")
 
 
+def real_ortho(n):
+    w = torch.arange(n // 2) + 0.5
+    j = torch.arange(n)
+    angle = (2 * math.pi / n) * torch.outer(w, j)
+    scale = math.sqrt(2.0 / n)
+    out = torch.empty((n, n), dtype=torch.float64)
+    out[0::2] = scale * angle.cos()
+    out[1::2] = scale * angle.sin()
+    return out
+
+
+def check_spectral_equivalence():
+    for no, ni in ((16, 12), (32, 16), (64, 32)):
+        oo, oi = real_ortho(no), real_ortho(ni)
+        check(oo.T @ oo, torch.eye(no))
+        check(oi.T @ oi, torch.eye(ni))
+        points = torch.randn(19, 5)
+        uo = _wave(points[:, 1:3], no)
+        ui = _wave(points[:, 3:5], ni)
+        w = (points[:, :1] * uo).T @ ui
+        # Closed-form spectral factors under O_n.
+        wo = torch.arange(no // 2) + 0.5
+        so = torch.where(wo < no / 4, 1.0, -1.0)
+        go = points[:, 2:3].cos() + so * points[:, 2:3].sin()
+        po = (2 * math.pi / no) * (points[:, 1:2] / speed(no)) * wo
+        spec_o = torch.empty((len(points), no), dtype=torch.float64)
+        spec_o[:, 0::2] = math.sqrt(2.0 / no) * go * po.cos()
+        spec_o[:, 1::2] = math.sqrt(2.0 / no) * go * po.sin()
+        check(uo @ oo.T, spec_o)
+        # Orthonormal spectral GEMM identity W X = O_o^T (W_hat (O_i X)).
+        x = torch.randn(ni, 7)
+        w_hat = oo @ w @ oi.T
+        check(w @ x, oo.T @ (w_hat @ (oi @ x)))
+        check(w_hat.square().sum(), w.square().sum())
+        check((oi @ x).square().sum(), x.square().sum())
+    print("Orthonormal spectral equivalence (Proposition 7) passed.")
+
+
 def check_hermite():
     # Integrate against the standard normal without using the closed-form shift.
     x = torch.linspace(-13, 13, 50001)
@@ -182,5 +220,6 @@ if __name__ == "__main__":
         check_coordinates(size)
         check_width(size)
     check_hermite()
+    check_spectral_equivalence()
     check_optimizer(_wave, metric, check, args.torchcst)
     print("All manuscript checks passed.")

@@ -1,0 +1,72 @@
+\parttitle{Spectral execution and single-GPU memory}{スペクトル実行と単一 GPU メモリ}\label{sec:systems}
+\bi{Materializing $W\in\R^{n_o\times n_i}$ in space and saving it for backpropagation
+destroys the linear parameter advantage at large widths. Because every factor~\eqref{eq:wave}
+is band-structured on $\Omega_n$, matrix multiplication moves directly into an orthonormal
+half-frequency basis.}
+{重み行列 $W\in\R^{n_o\times n_i}$ を空間領域に展開して逆伝播用に保持すると、広幅での線形パラメータ利点が失われる。
+式\eqref{eq:wave}の各因子は $\Omega_n$ 上の周波数構造を持つため、行列積は正規直交な半整数周波数基底へ直接移せる。}
+
+\strip{\textbf{\bi{Proposition 7. Real orthonormal spectral equivalence.}{命題7　実正規直交スペクトル等価性}}\quad
+\bi{Let $\Omega_n^+=\{\tfrac12,\tfrac32,\ldots,\tfrac{n-1}2\}$ and form $O_n\in\R^{n\times n}$
+with paired rows $c_{\omega,j}=\sqrt{2/n}\cos(2\pi\omega j/n)$ and
+$s_{\omega,j}=\sqrt{2/n}\sin(2\pi\omega j/n)$ for $\omega\in\Omega_n^+$. Then $O_n\T O_n=I_n$,
+and for any Split Fourier matrix $W$ and input batch $X\in\R^{n_i\times B}$,}
+{$\Omega_n^+=\{\tfrac12,\tfrac32,\ldots,\tfrac{n-1}2\}$ とし、各 $\omega\in\Omega_n^+$ に
+$c_{\omega,j}=\sqrt{2/n}\cos(2\pi\omega j/n)$、$s_{\omega,j}=\sqrt{2/n}\sin(2\pi\omega j/n)$ の二行を並べた行列を $O_n\in\R^{n\times n}$ とおく。
+このとき $O_n\T O_n=I_n$ であり、任意の Split Fourier 行列 $W$ と入力 $X\in\R^{n_i\times B}$ に対し、}
+\begin{equation}
+ WX = O_{n_o}\T\!\big(\widehat W\,(O_{n_i}X)\big),\qquad
+ \widehat W=O_{n_o}WO_{n_i}\T,\qquad
+ \|\widehat W\|_F=\|W\|_F,\quad \|O_{n_i}X\|_F=\|X\|_F .
+ \label{eq:spectral}
+\end{equation}}
+\bi{Indeed, $2\omega$ is odd and non-zero modulo $n$, so all cosine and sine rows are
+mutually orthogonal with unit norm. In this basis,
+$(O_n u_n(t,\theta))_{\omega,\cos}=\sqrt{2/n}(\cos\theta+s_\omega\sin\theta)\cos(2\pi\omega t/n)$
+(and $\sin$ for the paired row). Thus $\widehat W$ is a finite sum of $A$ rank-one
+trigonometric terms evaluated on an $n_o/2\times n_i/2$ grid.}
+{実際 $2\omega$ は $n$ を法としてゼロでない奇数なので、余弦・正弦の全行は単位長かつ互いに直交する。
+この基底では $(O_n u_n(t,\theta))_{\omega,\cos}=\sqrt{2/n}(\cos\theta+s_\omega\sin\theta)\cos(2\pi\omega t/n)$（対の行は $\sin$）となり、$\widehat W$ は $n_o/2\times n_i/2$ 格子上の $A$ 個の階数1三角関数項の和となる。}
+
+\topic{Single-pass NUFFT synthesis and zero-$\widehat W$ streaming.}{単一パス NUFFT 合成と重み非保持実行}
+\bi{Evaluating $\widehat W$ via a Type-1 NUFFT spreads atoms with a short Gaussian window
+onto a $3/2$-oversampled grid ($3n/4$ real points per axis), applies pruned single-pass
+shared-memory mixed-radix FFTs ($\le 99\,\text{KiB}$ opt-in SMEM for $n\le 16384$), and
+deconvolves~\cite{nufft}. In the \texttt{noretain} path, $\widehat W$ is discarded after the
+forward GEMM and recomputed during the backward pass, so saved autograd state scales only
+with the spectral input $\widehat X=O_{n_i}X$.}
+{第1種 NUFFT では短いガウス窓で Atom を $3/2$ 倍過標本化格子（軸あたり $3n/4$ 実点）に拡散し、$n\le 16384$ まで単一パス共有メモリ混合基数 FFT（$\le 99\,\text{KiB}$）と逆畳み込みで $\widehat W$ を合成する~\cite{nufft}。
+\texttt{noretain} 経路では順伝播の行列積後に $\widehat W$ を破棄して逆伝播で再合成するため、保存状態はスペクトル入力 $\widehat X=O_{n_i}X$ のみとなる。}
+
+\topic{Orthonormal-basis FP8 spectral GEMM.}{正規直交基底上の FP8 スペクトル行列積}
+\bi{Because $O_n$ is orthogonal and dense, multiplying in the spectral basis delocalizes
+spatial channel outliers before quantization. The SM89/SM120a path quantizes only GEMM
+operands ($\widehat W,\widehat X,\widehat{\mathrm dY}$) to 1-byte \texttt{float8\_e4m3fn}
+with device-resident FP32 scales (CUDA-Graph-safe, zero host sync)~\cite{fp8}, while Atom
+parameters $p$, gradients $\mathrm dP$, CSTAdam moments and NUFFT transforms remain FP32.
+Against an independent FP64 oracle at $12288\times 4096$ and $16384\times 4096$, output
+relative $L_2$ error is $2.2\times 10^{-6}$ (FP32), $3.3$--$3.8\times 10^{-3}$ (BF16-IO)
+and $3.7$--$3.9\times 10^{-2}$ (FP8).}
+{直交変換 $O_n$ は空間軸の突出チャネルを周波数全体に分散させる。SM89/SM120a 経路では行列積の入力（$\widehat W,\widehat X,\widehat{\mathrm dY}$）のみをデバイス常駐 FP32 スケール付きの1バイト \texttt{float8\_e4m3fn} に量子化し（CUDA グラフ対応・ホスト同期なし）~\cite{fp8}、Atom 変数 $p$・勾配 $\mathrm dP$・CSTAdam 状態・NUFFT は FP32 のまま保つ。$12288\times 4096$ および $16384\times 4096$ での FP64 基準に対する出力相対 $L_2$ 誤差は FP32 で $2.2\times 10^{-6}$、BF16-IO で $3.3$--$3.8\times 10^{-3}$、FP8 で $3.7$--$3.9\times 10^{-2}$ である。}
+
+\begin{center}
+\footnotesize\renewcommand{\arraystretch}{1.10}
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\bi{SwiGLU All-CST stack}{SwiGLU 全層 CST} & \bi{Dense}{全結合} & \bi{CST}{CST} & \bi{Ratio}{圧縮比} & \bi{Mode}{方式} & \bi{GC}{GC} & \bi{Peak}{最大確保}\\
+\midrule
+$2048/8192,\ L{=}32$ (1536 tok) & 2.15B & 146.9M & $14.6\times$ & FP8 & No & 7.28\,GiB\\
+$3072/8192,\ L{=}32$ (1536 tok) & 3.62B & 220.4M & $16.4\times$ & FP8 & No & 9.45\,GiB\\
+$4096/12288,\ L{=}32$ (1024 tok) & 6.98B & 293.9M & $23.8\times$ & BF16-IO & No & 11.80\,GiB\\
+$4096/12288,\ L{=}32$ (1024 tok) & 6.98B & 293.9M & $23.8\times$ & FP8 & No & \textbf{10.67\,GiB}\\
+$4096/12288,\ L{=}32$ (1024 tok) & 6.98B & 293.9M & $23.8\times$ & FP8 & Yes & \textbf{7.04\,GiB}\\
+$6144/16384,\ L{=}64$ (512 tok) & 28.99B & 881.6M & $32.9\times$ & FP8 & Yes & \textbf{20.33\,GiB}\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\bi{Measured on an NVIDIA RTX PRO 6000 Blackwell (SM120a, 96\,GB, CUDA 12.9, PyTorch 2.9.1)
+for complete forward, backward and FP32 CSTAdam steps (\texttt{noretain}, \texttt{qk28/vo28/ffn112},
+\texttt{sm120\_fp8\_01}, 439/439 GPU tests passed). Because the shared GPU had concurrent
+load during this memory/oracle audit, isolated SM120a wall-clock throughput is deferred to
+an idle-GPU benchmark.}
+{NVIDIA RTX PRO 6000 Blackwell（SM120a、96\,GB、CUDA 12.9、PyTorch 2.9.1）での順伝播・逆伝播・FP32 CSTAdam 更新全体の最大確保メモリ（\texttt{noretain}、\texttt{qk28/vo28/ffn112}、\texttt{sm120\_fp8\_01}、GPU テスト 439/439 通過）。監査時は共有 GPU に他ジョブの計算負荷があったため、SM120a 単体の実行時間比較は GPU アイドル時の測定に留保する。}

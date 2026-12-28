@@ -35,18 +35,23 @@ near singularities. We make no claim of geodesic transport or convergence.}
 リーマン多様体上の適応的手法 \cite{radam} では積多様体上の輸送を扱う。
 本手法では重み空間の勾配を各 Atom の接空間に射影し、特異点付近に保護処理を加える。測地線に沿う平行移動や収束性は仮定しない。}
 
-\topic{The empirical question.}{実験で検証する問い}
-\bi{Fix a training budget, an evaluation distribution and a loss tolerance in advance.
-Does a single multiplier $m$ work across held-out widths? A positive result over a finite
-range would establish a usable choice there. Identifying the smallest sufficient count
-or an asymptotic exponent requires additional evidence.}
-{学習予算、評価分布、損失の許容差を先に固定したとき、未使用の幅でも共通の倍率 $m$ が通用するか。
-有限の範囲で成功すれば、その範囲で使える設定を示せる。必要最小数や漸近的な指数を特定するには追加の根拠が要る。}
+\topic{What is established and what remains.}{実証された範囲と残る課題}
+\bi{The audited WikiText-103 studies answer the finite-range transfer question affirmatively
+for three-layer byte FFNs: fixed $m=112$ clears $+0.02$ nats/byte from $D=256$ to $2048$
+($14.6\times$ FFN reduction), beats equal-parameter narrow dense controls, and matches
+FP32 quality under BF16 GEMMs while surpassing FP32 dense throughput. Remaining limits:
+(i)~these trainings replace only FFNs in a three-layer byte decoder on reused validation
+slices; (ii)~isolated SM120a FP8 wall-clock speed awaits an idle GPU; and (iii)~full-scratch
+modern subword LLMs replacing all Attention ($Q,K,V,O$) and SwiGLU FFN projections across
+2B/4B/8B widths on FineWeb-Edu are the active next test of $O(D)$ versus $O(D^2)$ scaling.}
+{監査済み WikiText-103 研究は3層バイト復号器 FFN での有限幅転用を肯定的に実証した。固定 $m=112$ は $D=256$～$2048$（FFN $14.6$ 倍削減）で $+0.02$ nats/byte 以内を保ち、同変数狭全結合を上回り、BF16 行列積で FP32 精度のまま FP32 全結合の速度を超えた。残る課題は、(i)~3層バイト復号器の FFN 置換かつ検証スライス再利用に限られる点、(ii)~SM120a の FP8 単体速度測定がアイドル時待ちである点、(iii)~全 Attention（$Q,K,V,O$）と SwiGLU FFN を置換する 2B/4B/8B 現代的 LLM（FineWeb-Edu）での $O(D)$ 対 $O(D^2)$ ゼロ学習検証である。}
 
 \begingroup
 \renewcommand{\refname}{\bi{References}{参考文献}}
-\footnotesize\linespread{1.00}\selectfont
+\scriptsize\linespread{0.96}\selectfont
 \setlength{\parskip}{0pt}
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}}
 \bibliographystyle{unsrt}
 \bibliography{references}
 \endgroup

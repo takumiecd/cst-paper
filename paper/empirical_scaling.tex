@@ -1,0 +1,50 @@
+\parttitle{Linear-budget transfer across widths and precision}{幅に対する線形予算の転用と計算精度}\label{sec:empirical_scaling}
+\bi{We next test whether a \emph{single} frozen linear multiplier $m$ keeps validation loss
+within $+0.02$ nats/byte of paired full Dense as $D$ grows by $8\times$ from $256$ to $2048$,
+using the frozen two-point rule of Section~\ref{sec:empirical_cal} with zero retuning
+(\texttt{fg26}, \texttt{fj26}, \texttt{fw26}, three seeds per width, 7,680 updates on
+WikiText-103 raw, RTX 6000 Ada).}
+{次に、第\ref{sec:empirical_cal}節の二点校正則を一切再調整せず、単一の線形倍率 $m$ が $D=256$ から $2048$ までの8倍の幅拡大にわたり全結合対照比 $+0.02$ nats/byte 以内を保てるかを検証する（\texttt{fg26}・\texttt{fj26}・\texttt{fw26}、各幅3シード、WikiText-103 raw 7,680更新、RTX 6000 Ada）。}
+
+\input{../figures/width_transfer.tex}
+
+\begin{center}
+\footnotesize\renewcommand{\arraystretch}{1.10}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}rllrrrrr@{}}
+\toprule
+$D$ & \bi{Study}{研究} & \bi{Rule}{規則} & \bi{FFN share}{FFN 変数比} & \bi{Compression}{圧縮比} & \bi{Prefix $\Delta$}{先頭差} & \bi{Tail $\Delta$}{末尾差} & \bi{Seeds $\le 0.02$}{通過シード}\\
+\midrule
+256 & \texttt{fg26} & $112D$ & $54.69\%$ & $1.8\times$ & $+0.01817$ & $+0.01720$ & 2/3\\
+512 & \texttt{fg26} & $112D$ & $27.34\%$ & $3.7\times$ & $+0.01452$ & $+0.01511$ & 2/3\\
+768 & \texttt{fw26} & $112D$ & $18.23\%$ & $5.5\times$ & $+0.01762$ & $+0.01646$ & 3/3\\
+1024 & \texttt{fg26} & $112D$ & $13.67\%$ & $7.3\times$ & $+0.01548$ & $+0.01797$ & 2/3\\
+1536 & \texttt{fw26} & $112D$ & $9.11\%$ & $11.0\times$ & $+0.01354$ & $+0.01433$ & 3/3\\
+2048 & \texttt{fw26} & $112D$ & $\mathbf{6.84\%}$ & $\mathbf{14.6\times}$ & $\mathbf{+0.01122}$ & $\mathbf{+0.01054}$ & \textbf{3/3}\\
+\midrule
+2048 & \texttt{fw26} & $90D$ & $5.49\%$ & $18.2\times$ & $+0.01142$ & $+0.01384$ & 3/3\\
+2048 & \texttt{fw26} & $56D$ & $3.42\%$ & $29.3\times$ & $+0.01525$ & $+0.01739$ & 2/3\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\topic{Monotonic gap shrinkage across the wide transfer cohort.}{広幅転用における差の単調縮小}
+\bi{The primary $112D$ rule met both three-seed mean criteria at every width from $D=256$
+through $D=2048$, including 9/9 individual seeds in the wide transfer study \texttt{fw26}
+($D=768,1536,2048$). Rather than degrading as the FFN parameter share dropped from $18.23\%$
+to $6.84\%$ ($14.6\times$ reduction), the mean gap shrank monotonically from $+0.0176/+0.0165$
+to $+0.0112/+0.0105$ nats/byte, and peak reserved memory fell by $708\,\text{MiB}$ at
+$D=2048$ even under the older retained FP32 kernel. At $D=2048$, $56D$ ($3.42\%$ FFN share,
+$29.3\times$ compression) also cleared the $+0.02$ mean margin. In the 132-fit balanced grid
+\texttt{fj26} ($D=256$--$1024$), nonincreasing curve alignment within tolerance $0.005$
+admitted scaling exponents $\alpha\in(0.58,0.92)$, excluding quadratic $D^2$ scaling by nearly
+$3\times$ in vertical alignment error.}
+{主規則 $112D$ は $D=256$ から $2048$ までの全幅で3シード平均基準を満たし、広幅転用研究 \texttt{fw26}（$D=768,1536,2048$）では個別シードも 9/9 で通過した。FFN 変数比が $18.23\%$ から $6.84\%$（$14.6$ 倍削減）へ下がるにつれ、平均差はむしろ $+0.0176/+0.0165$ から $+0.0112/+0.0105$ nats/byte へ単調に縮み、旧 FP32 保持カーネルでも $D=2048$ の最大予約メモリが $708\,\text{MiB}$ 減った。$D=2048$ では $56D$（変数比 $3.42\%$、$29.3$ 倍圧縮）も平均 $+0.02$ 以内に収まった。132学習の均衡格子 \texttt{fj26}（$D=256$--$1024$）では許容誤差 $0.005$ で整合する指数は $\alpha\in(0.58,0.92)$ となり、$D^2$ 則は垂直整合誤差で約3倍劣った。}
+
+\topic{Mixed-precision GEMM parity and speedup (\texttt{px26}).}{混合精度行列積の精度維持と高速化（\texttt{px26}）}
+\bi{Keeping NUFFT transforms, gradients and CSTAdam states in FP32 while running only the six
+FFN GEMMs in TF32 or BF16 (\texttt{px26}, 24 fresh trainings at $D=512,1024$, $112D$) stayed
+within $+0.0013$ nats/byte of FP32 CST (3/3 seeds within $0.005$ on both slices), cleared
+$+0.02$ against FP32 Dense, and reduced whole-model median step time below FP32 Dense on
+RTX 6000 Ada ($5.57$ vs $5.96\,\text{ms}$, $1.074\times$ faster at $D=512$; $19.08$ vs
+$20.69\,\text{ms}$, $1.087\times$ faster at $D=1024$).}
+{NUFFT・勾配・CSTAdam を FP32 に保ち、6個の FFN 行列積のみを TF32 または BF16 で実行した検証（\texttt{px26}、$D=512,1024$・$112D$、計24学習）では、FP32 CST との差が $+0.0013$ nats/byte 以内（両スライスで全3シードが $0.005$ 以内）に収まり、RTX 6000 Ada 上でモデル全体のステップ時間が FP32 全結合より高速となった（$D=512$ で $5.57$ 対 $5.96\,\text{ms}$ の $1.074\times$、$D=1024$ で $19.08$ 対 $20.69\,\text{ms}$ の $1.087\times$）。}
