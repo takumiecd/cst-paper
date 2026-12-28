@@ -52,7 +52,7 @@ $3.3$--$3.8\times 10^{-3}$ (BF16-IO) and $3.7$--$3.9\times 10^{-2}$ (FP8, identi
 {直交変換 $O_n$ は空間軸の突出チャネルを周波数全体に分散させるため、追加変換なしで QuaRot~\cite{quarot} と同様の直交回転量子化効果を得る。SM89/SM120a 経路では行列積の入力（$\widehat W,\widehat X,\widehat{\mathrm dY}$）のみをデバイス常駐 FP32 スケール付きの1バイト \texttt{float8\_e4m3fn} に量子化し（CUDA グラフ対応・ホスト同期なし）~\cite{fp8}、Atom 変数 $p$・勾配 $\mathrm dP$・CSTAdam 状態・NUFFT は FP32 のまま保つ。$2048\times 512$～$16384\times 4096$ の FP64 基準に対する出力相対 $L_2$ 誤差は FP32 で $2.2\times 10^{-6}$、BF16-IO で $3.3$--$3.8\times 10^{-3}$、FP8 で $3.7$--$3.9\times 10^{-2}$（\texttt{retain}/\texttt{noretain} 完全一致）である。}
 
 \begin{center}
-\footnotesize\renewcommand{\arraystretch}{1.08}
+\footnotesize\renewcommand{\arraystretch}{1.04}
 \begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
 \bi{SwiGLU All-CST stack}{SwiGLU 全層 CST} & \bi{Dense}{全結合} & \bi{CST}{CST} & \bi{Ratio}{圧縮比} & \bi{Mode}{方式} & \bi{GC}{GC} & \bi{Peak}{最大確保}\\
@@ -66,11 +66,11 @@ $6144/16384,\ L{=}64$ (512 tok) & 28.99B & 881.6M & $32.9\times$ & FP8 & Yes & \
 \bottomrule
 \end{tabular*}
 \end{center}
-\bi{Full forward, backward and FP32 CSTAdam peak VRAM (\texttt{noretain}, \texttt{qk28/vo28/ffn112})
-on RTX PRO 6000 (SM120a, 96\,GB, 439/439 tests) and reproduced identically on a dedicated
-RTX 6000 Ada (SM89, 48\,GB, 0\% prior load: 8B $10.67$/$7.03\,\text{GiB}$, 32B
-$20.34\,\text{GiB}$). On dedicated SM89 (40 iters), \texttt{retain} FP8 single-layer
-fwd+bwd stays within $1.49\times$ ($3072^2$), $1.73\times$ ($8192\times 2048$) and
-$2.36$--$2.41\times$ ($12288$/$16384\times 4096$) of Dense BF16; isolated SM120a timing
-awaits an idle Blackwell GPU.}
-{RTX PRO 6000（SM120a、96\,GB、439/439 テスト通過）での順・逆伝播＋FP32 CSTAdam 更新全体の最大確保メモリ（\texttt{noretain}、\texttt{qk28/vo28/ffn112}）。占有 RTX 6000 Ada（SM89、48\,GB、事前負荷 0\%）でも一致を確認した（8B $10.67$/$7.03\,\text{GiB}$、32B $20.34\,\text{GiB}$）。占有 SM89 の単層順＋逆伝播（40回）では \texttt{retain} FP8 が Dense BF16 比 $1.49\times$（$3072^2$）、$1.73\times$（$8192\times 2048$）、$2.36$--$2.41\times$（$12288$/$16384\times 4096$）であった（SM120a 単体速度はアイドル待ち）。}
+{\small\bi{Full fwd/bwd + FP32 CSTAdam peak VRAM (\texttt{noretain}, \texttt{qk28/vo28/ffn112})
+on RTX PRO 6000 (SM120a, 96\,GB, 439/439 tests) and dedicated RTX 6000 Ada (SM89, 48\,GB,
+0\% prior load: 8B $10.67$/$7.03$, 32B $20.34\,\text{GiB}$). On SM89, \texttt{retain} FP8
+single-layer fwd+bwd is $1.49$--$2.41\times$ Dense BF16; in full 8B training (32,768
+tok/step, GC), freeing $>14\,\text{GiB}$ enables \texttt{mb=16}, letting FP32-CSTAdam 8B
+All-CST FP8 ($23.2\times$ reduction) outpace 8-bit-AdamW Dense (\texttt{mb=2}) at
+\textbf{1,788 vs.\ 1,716 tok/s} ($23.67$ vs.\ $37.78\,\text{GiB}$ alloc).}
+{RTX PRO 6000（SM120a、96\,GB、439/439 テスト通過）での順・逆伝播＋FP32 CSTAdam 最大確保メモリ（\texttt{noretain}）。占有 RTX 6000 Ada（SM89、48\,GB、事前負荷 0\%）でも一致した（8B $10.67$/$7.03$、32B $20.34\,\text{GiB}$）。SM89 単層では \texttt{retain} FP8 が Dense BF16 比 $1.49$--$2.41\times$、さらに 8B 実学習（32,768 tok/step、GC）では $14\,\text{GiB}$ 超の余剰 VRAM で \texttt{mb=16} が使え、FP32 CSTAdam の 8B 全層 CST（$23.2\times$ 圧縮）が 8-bit AdamW の 8B Dense（\texttt{mb=2}）を実測速度でも逆転した（\textbf{1,788 対 1,716 tok/s}、確保 $23.67$ 対 $37.78\,\text{GiB}$）。}}

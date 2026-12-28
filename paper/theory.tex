@@ -16,11 +16,12 @@ under Gaussian inputs, and derive CSTAdam with guarded first-moment transport an
 role-free density law ($\eta=\eta_{\rm Dense}/(\rho(1+4\overline{|a|}))$) giving $\mu$P
 width invariance. Executing in an orthonormal half-frequency basis yields single-pass NUFFT,
 zero-weight retention and dynamic FP8 GEMM (fitting an 8B All-CST stack in
-$10.67/7.04\,\text{GiB}$ FP32-CSTAdam VRAM). Audited WikiText-103 and FineWeb-Edu studies
-confirm $D=256$--$2048$ transfer ($14.6\times$ FFN reduction, 18/18 thin-dense wins),
-stacked FP8 parity ($+0.025$ nats/tok vs.\ BF16-IO, below Dense VRAM), and a $-0.197$
-nats/tok Attention gain from the density law.}
-{学習変数を幅 $D$ の二乗ではなく線形に抑えながら広い層を保つ。Split Fourier の各 Atom は符号付き振幅・二つの連続位置・二つのスペクトル角を持つ。線形予算の近似定理とガウス入力下の幅 $4D$ GELU 分離定理を証明し、局所幾何から保護付き一次モーメント輸送を備える CSTAdam と、層種別定数なしで $\mu$P 幅不変性を満たす密度則（$\eta=\eta_{\rm Dense}/(\rho(1+4\overline{|a|}))$）を導く。正規直交半整数周波数基底での実行により単一パス NUFFT・重み非保持・動的 FP8 行列積を実現し、8B 全層 CST の FP32 CSTAdam 学習を $10.67/7.04\,\text{GiB}$ に収めた。WikiText-103・FineWeb-Edu 検証で $D=256$～$2048$ 転用（$14.6\times$ 削減、狭全結合 18/18 勝）、全層 FP8 一致性（BF16-IO 比 $+0.025$ nats/tok、Dense 未満の VRAM）、密度則による注意層 $-0.197$ nats/tok 改善を確認した。}}
+$10.67/7.04\,\text{GiB}$ FP32-CSTAdam VRAM). Audited WikiText-103 and FineWeb-Edu studies confirm $D=256$--$2048$ transfer ($14.6\times$ FFN reduction, 18/18
+thin-dense wins), stacked FP8 parity ($+0.025$ nats/tok vs.\ BF16-IO, below Dense VRAM),
+zero-retuning GQA transfer ($5.85\times$ reduction at $-3.98\,\text{GiB}$ VRAM), and 8B
+All-CST FP8 outpacing 8-bit-AdamW Dense on a single 48\,GB GPU ($1{,}788$ vs.\
+$1{,}716\,\text{tok/s}$).}
+{学習変数を幅 $D$ の二乗ではなく線形に抑えながら広い層を保つ。Split Fourier の各 Atom は符号付き振幅・二つの連続位置・二つのスペクトル角を持つ。線形予算の近似定理とガウス入力下の幅 $4D$ GELU 分離定理を証明し、局所幾何から保護付き一次モーメント輸送を備える CSTAdam と、層種別定数なしで $\mu$P 幅不変性を満たす密度則（$\eta=\eta_{\rm Dense}/(\rho(1+4\overline{|a|}))$）を導く。正規直交半整数周波数基底での実行により単一パス NUFFT・重み非保持・動的 FP8 行列積を実現し、8B 全層 CST の FP32 CSTAdam 学習を $10.67/7.04\,\text{GiB}$ に収めた。WikiText-103・FineWeb-Edu 検証で $D=256$～$2048$ 転用（$14.6\times$ 削減、狭全結合 18/18 勝）、積層 FP8 一致性（BF16-IO 比 $+0.025$ nats/tok）、$D=1024$ GQA 転用（$5.85\times$ 圧縮、$-3.98\,\text{GiB}$）、単一 48\,GB GPU での 8B Dense 速度逆転（$1{,}788$ 対 $1{,}716\,\text{tok/s}$）を確認した。}}
 \smallskip
 \parttitle{What does a parameter buy?}{学習変数の数と中間層の幅}
 \bi{Consider one bias-free feed-forward block, with each input represented by a column.

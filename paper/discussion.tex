@@ -40,12 +40,14 @@ and dynamic FP8~\cite{fp8} spectral execution.}
 Propositions 1--8; (b)~WikiText-103 byte-FFN linear-budget transfer from $D=256$ to $2048$
 ($14.6\times$ reduction, 18/18 thin-dense wins); (c)~single-GPU FP32-CSTAdam memory
 fitting 8B in $10.67/7.04\,\text{GiB}$ and 32B in $20.33\,\text{GiB}$ across SM120a and
-SM89; and (d)~modern FineWeb-Edu All-CST FP8 parity ($+0.025$ nats/tok vs.\ BF16-IO) and
-the $-0.197$ nats/tok Attention gain predicted by Proposition 7. Active work targets
-(i)~zero-parameter \texttt{lr\_rule=density} GQA transfer ($D=512,1024$),
-(ii)~full-scratch 2B/4B/8B $O(D)$ vs.\ $O(D^2)$ FineWeb-Edu scaling ladders, and
-(iii)~isolated SM120a throughput once an idle Blackwell GPU is available.}
-{監査済み実証により、(a)~定理1--2・命題1--8の倍精度検算、(b)~WikiText-103 バイト FFN の $D=256$～$2048$ 線形転用（$14.6\times$ 削減、狭全結合 18/18 勝）、(c)~SM120a/SM89 双方での単一 GPU 最大メモリ（8B $10.67/7.04\,\text{GiB}$、32B $20.33\,\text{GiB}$）、(d)~FineWeb-Edu 現代的全層 CST の FP8 一致性（BF16-IO 比 $+0.025$ nats/tok）と命題7による $-0.197$ nats/tok 改善が確立した。進行中の課題は、(i)~自由変数なし \texttt{lr\_rule=density} の $D=512,1024$（GQA）転用、(ii)~2B/4B/8B での $O(D)$ 対 $O(D^2)$ ゼロ学習スケーリング階段、(iii)~アイドル SM120a 単体速度測定である。}
+SM89, with 8B All-CST FP8 outpacing 8-bit-AdamW Dense on 48\,GB Ada ($1{,}788$ vs.\
+$1{,}716\,\text{tok/s}$); and (d)~FineWeb-Edu All-CST FP8 parity ($+0.025$ nats/tok vs.\
+BF16-IO), Proposition 7's exact $1.0\times$ step size plus penalty U-curve ($5.2072$ at
+$0.05\times\kappa_0$), and zero-retuning $D=1024$ GQA transfer ($5.1418$, $5.85\times$
+reduction, $-3.98\,\text{GiB}$ VRAM). Active work targets (i)~the full-scratch 2B/4B/8B
+$O(D)$ vs.\ $O(D^2)$ FineWeb-Edu scaling ladder (currently executing) and (ii)~isolated
+SM120a throughput once an idle Blackwell GPU is available.}
+{監査済み実証により、(a)~定理1--2・命題1--8の倍精度検算、(b)~WikiText-103 バイト FFN の $D=256$～$2048$ 線形転用（$14.6\times$ 削減、狭全結合 18/18 勝）、(c)~SM120a/SM89 双方での単一 GPU 最大メモリ（8B $10.67/7.04\,\text{GiB}$、32B $20.33\,\text{GiB}$）および 48\,GB Ada での 8B 全層 CST の Dense 速度逆転（$1{,}788$ 対 $1{,}716\,\text{tok/s}$）、(d)~FineWeb-Edu 現代的全層 CST の FP8 一致性（BF16-IO 比 $+0.025$ nats/tok）、命題7の厳密 $1.0\times$ 歩幅＋ペナルティ U 曲線（$0.05\times\kappa_0$ で $5.2072$）、および $D=1024$ GQA ゼロ調整転用（$5.1418$、$5.85\times$ 圧縮、$-3.98\,\text{GiB}$）が確立した。残る進行中課題は、(i)~実行中の 2B/4B/8B ゼロ学習 $O(D)$ 対 $O(D^2)$ スケーリング階段、(ii)~アイドル SM120a 単体速度測定である。}
 
 \clearpage
 \pdfbookmark[1]{\bi{References}{参考文献}}{sec:references}
