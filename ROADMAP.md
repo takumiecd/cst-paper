@@ -12,29 +12,28 @@ This document maps every section of `cst-paper` to its implementation in `torchc
 | `takumiecd/torchcst` | Public PyTorch modules (`CSTLinear`, `CSTAdam`), CUDA/Triton spectral execution (`nufft_weight_packed`, BF16-IO, dynamic FP8 `E4M3`), unit/oracle tests. |
 | `takumiecd/cst-research` | Frozen study protocols, training runners, SHA256-verified result tables, CSVs, and reproducible verification scripts. |
 
-## Manuscript structure and provenance map (v0.3)
+## Manuscript structure and provenance map (v0.3, 20 pages)
 
 | Page / Sec | File | Status | Source / Evidence Provenance |
 |---:|---|---|---|
 | 1 / Sec. 1 | `paper/theory.tex` | Complete | Framing, parameter budget table (`Dense 8D^2` vs `CST 10mD` vs `Thin Dense h=5m`). |
 | 2–7 / Sec. 2–7 | `representation.tex`, `approximation.tex`, `coordinates.tex`, `width.tex`, `proofs/proof.tex`, `proofs/spectrum.tex` | Complete | Theorems 1–2, Propositions 1–3, Lemma 1; verified by `proofs/check_theory.py`. |
 | 8–13 / Sec. 8–13 | `geometry.tex`, `penalty.tex`, `transport.tex`, `algorithm.tex`, `scaling.tex`, `response.tex` | Complete | Propositions 4–6, Algorithm 1, $K(D,m)$, two-point rule; verified by `proofs/check_optimizer.py --torchcst`. |
-| 14 / Sec. 14 | `paper/spectral_execution.tex` | Audited (VRAM + Oracle); timing pending idle GPU | Proposition 7 (`check_theory.py`); `torchcst` PR #192 (`f3a592f7`, `sm120_fp8_01`, 439/439 SM120a GPU tests, `sm120_audit_01.json` SHA256 `e22659b9...`). |
-| 15 / Sec. 15 | `paper/empirical_calibration.tex` | Complete (audited) | `cst-research` `tp26` (`split-ffn-transfer-20261226`) & `tf26` (`split-ffn-thin-fast-20261226`, metadata SHA256 `0ec4c56c...`). |
-| 16 / Sec. 16 | `paper/empirical_scaling.tex` + `figures/width_transfer.tex` | Complete (audited) | `cst-research` `fg26` (`342cd0d4...`), `fj26` (`a8dc5c1a...`), `fw26` (`4fea2859...`), `px26` (`72cdc54e...`). |
-| 17 / Sec. 17 | `paper/discussion.tex` | Complete (v0.3) | Related work, explicit scope limits, active large-scale validation plan. |
+| 14 / Sec. 14 | `paper/density_law.tex` | Complete (audited) | Proposition 7 (`check_theory.py`); `cst-research` `31019fc` (`density_layer_hyperparams`, `calibrate_modern_eta.py`, $D=512..4096$, RTX 6000 Ada). |
+| 15 / Sec. 15 | `paper/spectral_execution.tex` | Audited (SM120a+SM89 VRAM/Oracle + SM89 timing); SM120a timing pending idle GPU | Proposition 8 (`check_theory.py`); `torchcst` PR #192 (`f3a592f7`, 439/439 SM120a tests, `sm120_audit_01.json` SHA256 `e22659b9...`, `sm89_clean_audit_01.json` SHA256 `f542ad91...`). |
+| 16 / Sec. 16 | `paper/empirical_calibration.tex` | Complete (audited) | `cst-research` `tp26` (`split-ffn-transfer-20261226`) & `tf26` (`split-ffn-thin-fast-20261226`, metadata SHA256 `0ec4c56c...`). |
+| 17 / Sec. 17 | `paper/empirical_scaling.tex` + `figures/width_transfer.tex` | Complete (audited) | `cst-research` `fg26` (`342cd0d4...`), `fj26` (`a8dc5c1a...`), `fw26` (`4fea2859...`), `px26` (`72cdc54e...`). |
+| 18 / Sec. 18 | `paper/empirical_modern_llm.tex` | Audited pilot + ablation; GQA density verify running | `cst-research` `feat/modern-all-cst-llm`: `p512_{dense,all_bf16,all_fp8}` (`6c32eefe...`, `d9da0c32...`, `cc77c1a2...`) & `d0`–`d8` (`00f7ab23...`..`05f37432...`, FineWeb-Edu manifest `0e0d2d75...`). |
+| 19–20 / Sec. 19 + Refs | `paper/discussion.tex` + `paper/references.bib` | Complete (v0.3, 20 refs) | Related work (Monarch, ACDC, DCLS, LoRA, GaLore, $\mu$P, QuaRot, AdaShift, RAdam), explicit scope limits, full references. |
 
 ## Drop-in slots for v1.0 (active campaign — NOT yet included in v0.3)
 
-No unmeasured numbers are entered in v0.3. Once audited on an idle RTX PRO 6000 (SM120a), the following three additions elevate v0.3 to the full v1.0 preprint:
+No unmeasured numbers are entered in v0.3. Once audited on dedicated RTX 6000 Ada / idle RTX PRO 6000, the following additions elevate v0.3 directly to the v1.0 arXiv preprint:
 
-1. **Isolated SM120a Wall-Clock Throughput Table (updates Sec. 14)**:
-   - Source: `torchcst` `sm120_fp8_wide_audit.py --skip-vram --iters 40` on idle RTX PRO 6000 (`util <= 5%`).
-   - Compares Dense BF16 vs All-CST BF16-IO vs All-CST FP8 (`retain` and `noretain`) across `2048`, `3072`, `4096`, `12288`, `16384`.
-2. **New Section 17 (`paper/modern_llm_ladder.tex` + `figures/llm_scaling_ladder.tex`) — Full-Scratch 2B / 4B / 8B $O(D)$ vs $O(D^2)$ Modern All-CST Ladder**:
-   - Source: `cst-research` branch `feat/modern-all-cst-llm` (`modern_cst_llm.py`, `train_modern_cst_llm.py`, FineWeb-Edu GPT-2 BPE).
-   - Architecture: RoPE + RMSNorm + QK-Norm + GQA + SwiGLU replacing all Attention ($Q,K,V,O$) and FFN (`gate/up/down`) projections.
-   - Panel A (Pilot `D=512, 1024`): FP8 vs BF16 vs Dense parity + SwiGLU/GQA transfer validation.
-   - Panel B (Scaling Ladder `ladder2b`, `ladder4b`, `flagship8b`): Matched-token validation loss vs trainable backbone parameters proving linear $O(D)$ parameter scaling (`13.5× → 17.6× → 21–24×` compression) against quadratic $O(D^2)$ Dense controls.
-3. **Flagship 8B Full-Scratch Continuation & Public Weights Appendix (v1.0)**:
-   - Extended FineWeb-Edu training of `flagship8b` on a single RTX PRO 6000 (`~10.7 GiB` peak without GC), standard downstream evals, and HuggingFace / GitHub open-weights release metadata.
+1. **Zero-Free-Parameter `lr_rule=density` Verification ($D=512, 1024$ GQA — updates Sec. 18)**:
+   - Currently running on dedicated RTX 6000 Ada (`ada_density_verify`, FineWeb-Edu, `packed_retain_fp8`, `5.85×` backbone compression at $D=1024$ GQA).
+2. **New Section 19 (`paper/modern_llm_ladder.tex` + `figures/llm_scaling_ladder.tex`) — Full-Scratch 2B / 4B / 8B $O(D)$ vs $O(D^2)$ Modern All-CST Ladder**:
+   - Source: `cst-research` branch `feat/modern-all-cst-llm` (`ladder2b`, `ladder4b`, `flagship8b`, FineWeb-Edu GPT-2 BPE).
+   - Matched-token held-out validation CE / perplexity vs trainable backbone parameters proving linear $O(D)$ parameter scaling (`11.7× → 16.0× → 23.2×` backbone compression) against quadratic $O(D^2)$ Dense controls.
+3. **Isolated SM120a Wall-Clock Throughput Table (updates Sec. 15) & Flagship 8B Continuation Appendix (v1.0)**:
+   - Isolated RTX PRO 6000 (`util <= 5%`) timings across `2048`–`16384`, extended `flagship8b` FineWeb-Edu training, standard downstream evals, and open-weights release metadata.

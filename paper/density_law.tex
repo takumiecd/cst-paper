@@ -1,0 +1,78 @@
+\parttitle{A role-free layer-local density law}{層種別に依存しない密度スケーリング則}\label{sec:density}
+\bi{The two-point rule of Section~\ref{sec:response} calibrates $(b,c,\tau)$ for a specific
+block architecture (a $4D$-wide GELU FFN). Applying those constants directly to a square
+$D\times D$ attention projection at $m=28$ ignores the fourfold aspect-ratio change and
+overshoots the step size. A single matrix-level identity eliminates all role-specific
+parameters.}
+{第\ref{sec:response}節の二点校正則は特定のブロック構造（中間幅 $4D$ の GELU FFN）に対して定数 $(b,c,\tau)$ を決める。これを $m=28$ の正方な $D\times D$ 注意射影へそのまま適用すると縦横比の4倍差を無視して歩幅が過大になる。行列単体の恒等式により、層種別の定数を一切不要にできる。}
+
+\strip{\textbf{\bi{Proposition 7. Zero-free-parameter directional match.}{命題7　自由変数なしの方向一致則}}\quad
+\bi{Consider any Split Fourier layer $W\in\R^{n_o\times n_i}$ with $A$ atoms at zero angles
+($\theta_{or}=\theta_{ir}=0$), arbitrary centers, atom density $\rho=A/(n_on_i)\in(0,1]$,
+and mean initial amplitude $\overline{|a|}=\frac1A\sum_{r=1}^A|a_r|$. Let $G\in\R^{n_o\times n_i}$
+be any random weight-space gradient whose projections $\langle V,G\rangle_F$ onto
+unit-Frobenius-norm matrices $V$ share a common first absolute moment $\mu_G>0$ (e.g., any
+spherically symmetric distribution). For an undamped first step ($\lambda=0,\ \epsilon\to0$),}
+{角度ゼロ（$\theta_{or}=\theta_{ir}=0$）・任意中心の $A$ 個の Atom を持つ任意の Split Fourier 層 $W\in\R^{n_o\times n_i}$ に対し、Atom 密度を $\rho=A/(n_on_i)\in(0,1]$、初期振幅平均を $\overline{|a|}=\frac1A\sum_{r=1}^A|a_r|$ とおく。単位フロベニウスノルムの行列 $V$ への射影 $\langle V,G\rangle_F$ が共通の絶対一次モーメント $\mu_G>0$ を持つ任意の確率勾配 $G$（例：球対称分布）に対し、無減衰初回更新（$\lambda=0,\ \epsilon\to0$）では次式が成り立つ。}
+\begin{equation}
+ \frac{\E\langle-\mathrm DW[d_{\rm CST}],G\rangle_F}{\E\langle-\Delta W_{\rm Dense},G\rangle_F}
+ = \frac{\eta}{\eta_{\rm Dense}}\,\rho\,(1+4\overline{|a|}) .
+ \label{eq:density_match}
+\end{equation}
+\bi{Equating the two expected first-order decreases yields the layer-local law (with $K=\kappa_0\sqrt{\rho}$):}
+{両者の期待一次減少量を一致させると、層種別に依存しない局所法則（および $K=\kappa_0\sqrt{\rho}$）を得る。}
+\begin{equation}
+ \eta = \frac{\eta_{\rm Dense}}{\rho\,(1+4\overline{|a|})}
+ = \frac{n_o n_i}{A\,(1+4\overline{|a|})}\,\eta_{\rm Dense},
+ \qquad
+ \lambda = \frac{\kappa_0\sqrt{\rho}}{\eta} .
+ \label{eq:density_law}
+\end{equation}}
+
+\topic{Proof.}{証明}
+\bi{By Proposition 4~\eqref{eq:metric}, at zero angles the five Jacobian columns of atom $r$
+have Euclidean norms $(1,|a_r|,|a_r|,|a_r|,|a_r|)$. For coordinate gradient
+$g_{r,q}=\langle J_{r,:,q},G\rangle_F$, the undamped step $-\eta\operatorname{sign}(g_{r,q})$
+contributes $\eta|g_{r,q}|$ to $\langle-\mathrm DW[d_{\rm CST}],G\rangle_F$. Taking expectations
+gives $\eta\|J_{r,:,q}\|_2\,\mu_G$; summing over $q$ and $r$ yields $\eta A(1+4\overline{|a|})\mu_G$.
+Dense Adam updates $n_on_i$ unit-norm entries for $\eta_{\rm Dense}(n_on_i)\mu_G$. Dividing
+proves~\eqref{eq:density_match}.}
+{命題4~\eqref{eq:metric}より、角度ゼロで Atom $r$ のヤコビアン5列のノルムは $(1,|a_r|,|a_r|,|a_r|,|a_r|)$ である。各成分勾配 $g_{r,q}=\langle J_{r,:,q},G\rangle_F$ に対する無減衰更新 $-\eta\operatorname{sign}(g_{r,q})$ の内積寄与は $\eta|g_{r,q}|$、期待値は $\eta\|J_{r,:,q}\|_2\mu_G$ となる。全成分・全 Atom で和を取ると $\eta A(1+4\overline{|a|})\mu_G$ となり、全結合 Adam の $\eta_{\rm Dense}(n_on_i)\mu_G$ で割れば式\eqref{eq:density_match}を得る。}
+
+\topic{Four structural consequences.}{四つの構造的帰結}
+\bi{(1)~\emph{Role-agnostic}: a $D\times D$ attention map ($A=28D$) and a $4D\times D$ FFN map
+($A=112D$) share the exact density $\rho=28/D$ and therefore nearly equal $\eta$; GQA
+($d_{\rm kv}\times D$) and SwiGLU ($3D\times D$) adjust automatically from $(n_o,n_i,A)$.
+(2)~\emph{Width invariance under $\mu$P~\cite{mup}}: with $n_o=c_oD,\ n_i=c_iD,\ A=mD$, balanced
+$|a|=\sqrt{c_o/(3m)}$, and $\eta_{\rm Dense}=\eta_0/D$, width $D$ cancels identically in
+$\eta=c_oc_i\eta_0/\big(m(1+4\sqrt{c_o/(3m)})\big)$ and $K=\kappa_0\sqrt{m/(c_oc_i D)}$
+recovers~\eqref{eq:scale}. (3)~\emph{$m^{-1/2}\to m^{-1}$ crossover}: small $m$ ($4|a|\gg1$)
+gives $\eta\propto m^{-1/2}$ while large $m$ ($4|a|\ll1$) gives $\eta\propto m^{-1}$,
+explaining the empirical two-point curvature of Section~\ref{sec:response} with no fitted
+$(b,c,\tau)$. (4)~\emph{Dense limit}: as $\rho\to1$ and $\overline{|a|}=1/\sqrt{3n_i}\to0$,
+$\eta\to\eta_{\rm Dense}$ continuously.}
+{(1)~\emph{層種別不問}：$D\times D$ 注意射影（$28D$）と $4D\times D$ FFN（$112D$）は同じ密度 $\rho=28/D$ を持ち、GQA（$d_{\rm kv}\times D$）や SwiGLU（$3D\times D$）も $(n_o,n_i,A)$ だけで自動整合する。
+(2)~\emph{$\mu$P~\cite{mup} 下の幅不変性}：$n_o=c_oD,\ n_i=c_iD,\ A=mD$、$|a|=\sqrt{c_o/(3m)}$、$\eta_{\rm Dense}=\eta_0/D$ で幅 $D$ が厳密に相殺し、$K=\kappa_0\sqrt{m/(c_oc_iD)}$ は式\eqref{eq:scale}を再現する。
+(3)~\emph{$m^{-1/2}\to m^{-1}$ 遷移}：小 $m$ で $\eta\propto m^{-1/2}$、大 $m$ で $\eta\propto m^{-1}$ となり、第\ref{sec:response}節の二点則の曲率をフィッティング定数なしで説明する。
+(4)~\emph{全結合極限}：$\rho\to1,\ \overline{|a|}\to0$ で連続的に $\eta\to\eta_{\rm Dense}$ へ帰着する。}
+
+\begin{center}
+\scriptsize\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}rrrrrrr@{}}
+\toprule
+$D$ & \bi{Layer / $m$}{層 / $m$} & $\eta_{\rm D}$ & $(1{+}4\overline{|a|})^{-1}$ & $\eta_{\rm m}\rho/\eta_{\rm D}$ & $\eta_{\rm m}$ & $\tau$\\
+\midrule
+512 & Attn $14D / 28D$ & $6.0\times10^{-4}$ & $0.618\,/\,0.696$ & $0.649\,/\,0.733$ & $0.0143\,/\,0.0080$ & $0.0507$\\
+512 & Attn $56D / 112D$ & $6.0\times10^{-4}$ & $0.764\,/\,0.821$ & $0.771\,/\,0.845$ & $0.0042\,/\,0.0023$ & $0.0507$\\
+512 & SwiGLU $112D$ & $6.0\times10^{-4}$ & $0.82\text{--}0.88$ & $0.906$ & $0.0075$ & $0.0396$\\
+1024--4096 & SwiGLU $112D$ & $3.0\text{--}0.75\times10^{-4}$ & $0.82\text{--}0.88$ & $0.837\text{--}0.919$ & $0.0067\text{--}0.0073$ & $0.0368\text{--}0.0399$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\bi{Predicted factor $(1{+}4\overline{|a|})^{-1}$ versus measured normalized match
+$\eta_{\rm m}\rho/\eta_{\rm D}$ (where $\eta_{\rm D}=\eta_{\rm Dense}$ and $\eta_{\rm m}$
+matches first-step branch output RMS $\tau$) on 4-layer SwiGLU+RoPE+QK-Norm+GQA blocks
+(FineWeb-Edu~\cite{fineweb}, RTX 6000 Ada, fan-in Dense $\sigma=1/\sqrt{3n_i}$). Real
+gradients are non-isotropic, so~\eqref{eq:density_law} matches $\eta_{\rm m}$ within
+$\sim 5\%$--$10\%$ across an $8\times$ width span.}
+{理論係数 $(1{+}4\overline{|a|})^{-1}$ と実測正規化比 $\eta_{\rm m}\rho/\eta_{\rm D}$（$\eta_{\rm D}=\eta_{\rm Dense}$、$\eta_{\rm m}$ は初回分岐応答 $\tau$ 一致歩幅）の比較（4層 SwiGLU+RoPE+QK-Norm+GQA、FineWeb-Edu~\cite{fineweb}、RTX 6000 Ada、ファンイン全結合 $\sigma=1/\sqrt{3n_i}$）。実勾配は等方的でないため、式\eqref{eq:density_law}は8倍の幅域にわたり実測 $\eta_{\rm m}$ と約 $5\%$--$10\%$ 以内で一致する。}

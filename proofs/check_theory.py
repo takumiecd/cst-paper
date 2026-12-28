@@ -159,6 +159,44 @@ def real_ortho(n):
     return out
 
 
+def check_density_law():
+    # Proposition 7: exact zero-free-parameter directional match at zero angles.
+    for no, ni, atoms in ((16, 12, 24), (32, 8, 32), (24, 16, 48)):
+        p = torch.zeros((atoms, 5), dtype=torch.float64)
+        a0 = math.sqrt(no / (3.0 * atoms))
+        p[:, 0] = torch.where(torch.arange(atoms) % 2 == 0, a0, -a0)
+        p[:, 1] = torch.linspace(0.2, no - 0.3, atoms) * speed(no)
+        p[:, 3] = torch.linspace(0.4, ni - 0.5, atoms) * speed(ni)
+
+        def atom_vec(row):
+            u = _wave(row[None, 1:3], no)[0]
+            v = _wave(row[None, 3:5], ni)[0]
+            return (row[0] * torch.outer(u, v)).flatten()
+
+        col_norms = torch.stack(
+            [
+                torch.autograd.functional.jacobian(atom_vec, p[r], vectorize=True).norm(dim=0)
+                for r in range(atoms)
+            ]
+        )
+        rho = atoms / (no * ni)
+        mean_a = p[:, 0].abs().mean().item()
+        expected = torch.tensor(1.0 / (rho * (1.0 + 4.0 * mean_a)))
+        actual = torch.tensor((no * ni) / col_norms.sum().item())
+        check(actual, expected)
+    # Check width invariance under muP (eta_dense = lr0 / D, A = m*D) and dense limit.
+    lr0 = 0.3072
+    vals = []
+    for d in (512, 1024, 2048, 4096):
+        no, ni, atoms = 4 * d, d, 112 * d
+        rho = atoms / (no * ni)
+        a0 = math.sqrt(no / (3.0 * atoms))
+        vals.append((lr0 / d) / (rho * (1.0 + 4.0 * a0)))
+    for v in vals[1:]:
+        check(torch.tensor(v), torch.tensor(vals[0]))
+    print("Role-free layer-local density law (Proposition 7) passed.")
+
+
 def check_spectral_equivalence():
     for no, ni in ((16, 12), (32, 16), (64, 32)):
         oo, oi = real_ortho(no), real_ortho(ni)
@@ -183,7 +221,7 @@ def check_spectral_equivalence():
         check(w @ x, oo.T @ (w_hat @ (oi @ x)))
         check(w_hat.square().sum(), w.square().sum())
         check((oi @ x).square().sum(), x.square().sum())
-    print("Orthonormal spectral equivalence (Proposition 7) passed.")
+    print("Orthonormal spectral equivalence (Proposition 8) passed.")
 
 
 def check_hermite():
@@ -220,6 +258,7 @@ if __name__ == "__main__":
         check_coordinates(size)
         check_width(size)
     check_hermite()
+    check_density_law()
     check_spectral_equivalence()
     check_optimizer(_wave, metric, check, args.torchcst)
     print("All manuscript checks passed.")

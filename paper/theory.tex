@@ -7,22 +7,20 @@
 \smallskip
 {\large\textbf{\bi{Takumi Ishida}{石田 匠}}}\par
 \smallskip
-\strip{\textbf{\bi{Abstract}{要旨}}\quad
-\bi{We study how to keep a wide layer while scaling trainable parameters linearly in width
-$D$ rather than quadratically. A Split Fourier atom represents a connection by a signed
-amplitude, two continuous positions and two spectral angles. We prove a linear-budget
-approximation bound, construct a width-$4D$ GELU block that no narrower single-hidden-layer
-network can approximate arbitrarily well under Gaussian inputs, and derive CSTAdam from
-local weight geometry with guarded first-moment transport and two-point calibration.
-Moving multiplication into an orthonormal half-frequency basis enables single-pass NUFFT
-synthesis, zero-weight-retention execution and dynamic FP8 spectral GEMM (fitting an
-8B-class SwiGLU All-CST stack in $10.67\,\text{GiB}$ FP32-CSTAdam VRAM). In audited
-WikiText-103 byte-decoder studies, the frozen two-point rule transfers within $2.17\%$,
-wide CST beats equal-parameter narrow dense FFNs on 18/18 seeds at $56D$/$112D$, and
-fixed $112D$ transfers from $D=256$ to $D=2048$ ($6.84\%$ FFN share, $14.6\times$ reduction).}
-{学習変数を幅 $D$ の二乗ではなく線形に抑えながら広い層を保つ方法を研究する。Split Fourier の各 Atom は符号付き振幅、二つの連続位置、二つのスペクトル角を持つ。
-線形予算の近似定理と、より狭い一隠れ層では任意精度に近似できない幅 $4D$ の GELU ブロックを構成し、重み空間の局所幾何から保護付き一次モーメント輸送と二点校正則を備える CSTAdam を導く。
-さらに正規直交半整数周波数基底での実行により、単一パス NUFFT・重み非保持・動的 FP8 行列積を実現し、8B 級全層 CST の FP32 CSTAdam 学習を $10.67\,\text{GiB}$ に収めた。監査済み WikiText-103 検証では、固定二点則が未知条件を平均誤差 $2.17\%$ で予測し、$56D$/$112D$ で同変数数の狭全結合に 18/18 勝、固定 $112D$ が $D=256$～$2048$（変数比 $6.84\%$、$14.6$ 倍削減）まで転用できた。}}
+\strip{\small\textbf{\bi{Abstract}{要旨}}\quad
+\bi{We retain wide neural layers while scaling trainable parameters linearly in width $D$
+rather than quadratically. Each Split Fourier atom stores a signed amplitude, two continuous
+positions and two spectral angles. We prove a linear-budget approximation bound, construct a
+width-$4D$ GELU block that no narrower one-hidden-layer network approximates arbitrarily well
+under Gaussian inputs, and derive CSTAdam with guarded first-moment transport and a
+role-free density law ($\eta=\eta_{\rm Dense}/(\rho(1+4\overline{|a|}))$) giving $\mu$P
+width invariance. Executing in an orthonormal half-frequency basis yields single-pass NUFFT,
+zero-weight retention and dynamic FP8 GEMM (fitting an 8B All-CST stack in
+$10.67/7.04\,\text{GiB}$ FP32-CSTAdam VRAM). Audited WikiText-103 and FineWeb-Edu studies
+confirm $D=256$--$2048$ transfer ($14.6\times$ FFN reduction, 18/18 thin-dense wins),
+stacked FP8 parity ($+0.025$ nats/tok vs.\ BF16-IO, below Dense VRAM), and a $-0.197$
+nats/tok Attention gain from the density law.}
+{学習変数を幅 $D$ の二乗ではなく線形に抑えながら広い層を保つ。Split Fourier の各 Atom は符号付き振幅・二つの連続位置・二つのスペクトル角を持つ。線形予算の近似定理とガウス入力下の幅 $4D$ GELU 分離定理を証明し、局所幾何から保護付き一次モーメント輸送を備える CSTAdam と、層種別定数なしで $\mu$P 幅不変性を満たす密度則（$\eta=\eta_{\rm Dense}/(\rho(1+4\overline{|a|}))$）を導く。正規直交半整数周波数基底での実行により単一パス NUFFT・重み非保持・動的 FP8 行列積を実現し、8B 全層 CST の FP32 CSTAdam 学習を $10.67/7.04\,\text{GiB}$ に収めた。WikiText-103・FineWeb-Edu 検証で $D=256$～$2048$ 転用（$14.6\times$ 削減、狭全結合 18/18 勝）、全層 FP8 一致性（BF16-IO 比 $+0.025$ nats/tok、Dense 未満の VRAM）、密度則による注意層 $-0.197$ nats/tok 改善を確認した。}}
 \smallskip
 \parttitle{What does a parameter buy?}{学習変数の数と中間層の幅}
 \bi{Consider one bias-free feed-forward block, with each input represented by a column.
@@ -59,14 +57,14 @@ cannot approximate? Sections~\ref{sec:approximation} and~\ref{sec:width} answer 
 どのような重みなら精度を保って圧縮できるか。広い層で表現できて狭い層では近似しきれない関数はあるか。第\ref{sec:approximation}節と第\ref{sec:width}節で仮定を明示して答える。}
 
 \bi{A second problem is how to train these coordinates. Doubling an amplitude doubles
-the effect of a small shift in position. Sections~\ref{sec:geometry}--\ref{sec:response}
-use this dependence to design and calibrate the optimizer. Section~\ref{sec:systems}
-addresses execution cost and peak memory in an orthonormal spectral basis, and
-Sections~\ref{sec:empirical_cal}--\ref{sec:empirical_scaling} report audited empirical
-validation across widths up to $D=2048$.}
+the effect of a small shift in position. Sections~\ref{sec:geometry}--\ref{sec:density}
+use this dependence to design the optimizer and derive a role-free layer-local density
+law for $\eta$ and $\lambda$. Section~\ref{sec:systems} addresses spectral execution and
+peak memory, and Sections~\ref{sec:empirical_cal}--\ref{sec:modern_llm} report audited
+empirical validation from $D=256$--$2048$ byte FFNs to modern All-CST subword Transformers.}
 {この表現をどう学習するかも重要である。振幅を倍にすると、同じ微小な位置変化が重みに及ぼす影響も倍になる。
-第\ref{sec:geometry}～\ref{sec:response}節ではこの性質から更新則を設計し、校正方法を示す。
-第\ref{sec:systems}節では正規直交スペクトル基底による実行時間と最大メモリを扱い、第\ref{sec:empirical_cal}～\ref{sec:empirical_scaling}節で $D=2048$ までの監査済み実証結果を示す。}
+第\ref{sec:geometry}～\ref{sec:density}節ではこの性質から更新則を設計し、層種別に依存しない密度スケーリング則を導く。
+第\ref{sec:systems}節ではスペクトル実行と最大メモリを扱い、第\ref{sec:empirical_cal}～\ref{sec:modern_llm}節で $D=2048$ バイト FFN から現代的全層 CST サブワード Transformer までの監査済み実証結果を示す。}
 \clearpage
 \input{representation.tex}
 \clearpage
@@ -92,11 +90,15 @@ validation across widths up to $D=2048$.}
 \clearpage
 \input{response.tex}
 \clearpage
+\input{density_law.tex}
+\clearpage
 \input{spectral_execution.tex}
 \clearpage
 \input{empirical_calibration.tex}
 \clearpage
 \input{empirical_scaling.tex}
+\clearpage
+\input{empirical_modern_llm.tex}
 \clearpage
 \input{discussion.tex}
 \end{document}

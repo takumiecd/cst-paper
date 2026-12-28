@@ -3,9 +3,9 @@
 assumptions: does $\operatorname{median}(u)$ scale as $D^{-1/2}$, does the two-point rule
 transfer across unseen widths and counts, and does retaining hidden width $4D$ beat a
 parameter-matched narrow dense FFN in trained language models? We summarize audited
-studies from \texttt{cst-research} on a three-block WikiText-103 raw byte decoder
+studies from \texttt{cst-research} on a three-block WikiText-103~\cite{wikitext} raw byte decoder
 (batch $24\times 64$, $H=4D$, zero weight decay, FP32, RTX 6000 Ada).}
-{第\ref{sec:width}・\ref{sec:scaling}・\ref{sec:response}節は検証可能な仮定に立つ。$\operatorname{median}(u)$ は $D^{-1/2}$ で減衰するか、二点校正則は未知の幅・Atom 数へ転用できるか、中間幅 $4D$ を保つことは同変数数の狭い全結合層を学習で上回るか。以下、\texttt{cst-research} で監査済みの3層 WikiText-103 バイト復号器（バッチ $24\times 64$、$H=4D$、重み減衰なし、FP32、RTX 6000 Ada）の結果を整理する。}
+{第\ref{sec:width}・\ref{sec:scaling}・\ref{sec:response}節は検証可能な仮定に立つ。$\operatorname{median}(u)$ は $D^{-1/2}$ で減衰するか、二点校正則は未知の幅・Atom 数へ転用できるか、中間幅 $4D$ を保つことは同変数数の狭い全結合層を学習で上回るか。以下、\texttt{cst-research} で監査済みの3層 WikiText-103~\cite{wikitext} バイト復号器（バッチ $24\times 64$、$H=4D$、重み減衰なし、FP32、RTX 6000 Ada）の結果を整理する。}
 
 \topic{Checking the width exponent and two-point rule (\texttt{tp26}).}{幅指数と二点校正則の検証（\texttt{tp26}）}
 \bi{Across seven widths $D\in\{192,256,384,512,768,1024,1280\}$, counts $m\in\{4,28,112\}$

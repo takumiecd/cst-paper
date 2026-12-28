@@ -1,0 +1,62 @@
+\parttitle{Modern All-CST Transformer: FP8 parity and density-law ablation}{現代的全層 CST Transformer：FP8 一致性と密度則の検証}\label{sec:modern_llm}
+\bi{To move beyond three-layer byte FFNs, we test a modern pre-norm decoder combining
+RoPE~\cite{rope}, RMSNorm~\cite{rmsnorm}, QK-Norm, GQA~\cite{gqa} and SwiGLU~\cite{swiglu}
+on GPT-2 BPE shards of FineWeb-Edu~\cite{fineweb} (strictly document-disjoint
+$1.05\text{M}$-token validation shard, context 1024, batch 32,768 tok/step, RTX 6000 Ada).
+All linear backbone projections---Attention ($Q,K,V,O$ at $28D$) and SwiGLU FFN
+(\texttt{gate/up/down} at $112D$)---are replaced by \texttt{CSTLinear} (56 CST layers in
+the 8-layer $D=512$ pilot, $2.97\times$ backbone reduction).}
+{3層バイト FFN を超える検証として、RoPE~\cite{rope}・RMSNorm~\cite{rmsnorm}・QK-Norm・GQA~\cite{gqa}・SwiGLU~\cite{swiglu} から成る現代的復号器を FineWeb-Edu~\cite{fineweb}（GPT-2 BPE、文書非重複の $1.05\text{M}$ トークン検証分割、文脈長 1024、32,768 tok/step、RTX 6000 Ada）で学習した。Attention（$Q,K,V,O$ 各 $28D$）と SwiGLU FFN（\texttt{gate/up/down} 各 $112D$）の全線形層を \texttt{CSTLinear} で置換する（8層 $D=512$ で計 56 層、バックボーン $2.97\times$ 削減）。}
+
+\topic{End-to-end FP8 vs.\ BF16-IO parity (100M tokens).}{100M トークンでの FP8 対 BF16-IO 一致性}
+\begin{center}
+\footnotesize\renewcommand{\arraystretch}{1.08}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\bi{Model ($D{=}512,\ L{=}8$)}{モデル（$D{=}512,\ L{=}8$）} & \bi{BB params}{BB 変数} & \bi{Val CE}{検証 CE} & \bi{PPL}{PPL} & \bi{Tok/s}{速度} & \bi{Alloc}{確保} & \bi{Reserved}{予約}\\
+\midrule
+Dense BF16 (AdamW) & 27.3M ($1.00\times$) & 4.2632 & 71.03 & 106.6k & 31.14\,GiB & 34.92\,GiB\\
+All-CST BF16-IO (\texttt{retain}) & 9.18M ($2.97\times$) & 4.5036 & 90.34 & 88.6k & 31.71\,GiB & 40.90\,GiB\\
+All-CST FP8 (\texttt{retain}) & 9.18M ($2.97\times$) & \textbf{4.5288} & 92.65 & \textbf{91.3k} & \textbf{30.56\,GiB} & \textbf{34.80\,GiB}\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\bi{Across 3,052 updates (100M tokens), dynamic FP8 spectral GEMM stays within
+$\mathbf{+0.0252}$\textbf{ nats/token} of BF16-IO across 56 stacked CST layers, runs faster
+($91.3\text{k}$ vs.\ $88.6\text{k}$ tok/s), and uses \emph{less} peak memory than Dense
+BF16 ($30.56/34.80$ vs.\ $31.14/34.92\,\text{GiB}$). However, this initial pilot applied
+the old FFN two-point rule verbatim to $D\times D$ Attention ($\eta_{\rm attn}=0.0235$),
+leaving a $+0.24$ nats/token gap to Dense.}
+{3,052更新（100M トークン）にわたり、動的 FP8 スペクトル行列積は 56 層の積層下でも BF16-IO 比 $\mathbf{+0.0252}$\textbf{ nats/token} に収まり、BF16-IO より高速（$91.3\text{k}$ 対 $88.6\text{k}$ tok/s）かつ Dense BF16 より省メモリ（$30.56/34.80$ 対 $31.14/34.92\,\text{GiB}$）であった。一方、この初期パイロットは旧 FFN 二点則を $D\times D$ 注意層へ流用したため（$\eta_{\rm attn}=0.0235$）、Dense との差が $+0.24$ nats/token 残った。}
+
+\topic{Controlled Attention step-size ablation (32.8M tokens).}{注意層歩幅の対照アブレーション（32.8M トークン）}
+\bi{Checkpoint inspection showed that $\eta_{\rm attn}=0.0235$ inflated Attention
+$W_{\rm rms}$ to $0.099$--$0.109$ versus Dense $0.017$--$0.026$ ($4\times$--$6\times$
+overshoot). Sweeping $\eta_{\rm attn}$ for 1,000 updates (32.8M tokens, \texttt{retain} FP8,
+fixed $\eta_{\rm ffn}=0.0079$) reveals a sharp U-curve whose minimum coincides with
+Proposition 7's zero-free-parameter prediction ($\eta_{\rm attn}\approx 0.0076$):}
+{チェックポイント監査の結果、$\eta_{\rm attn}=0.0235$ は注意層の $W_{\rm rms}$ を $0.099$--$0.109$（Dense は $0.017$--$0.026$）へ $4\times$--$6\times$ 過大膨張させていた。1,000更新（32.8M トークン、\texttt{retain} FP8、$\eta_{\rm ffn}=0.0079$ 固定）で $\eta_{\rm attn}$ を掃引すると、命題7の予測値（$\eta_{\rm attn}\approx 0.0076$）に厳密に極小を持つ U 字曲線が現れた。}
+\begin{center}
+\footnotesize\renewcommand{\arraystretch}{1.08}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+\bi{Arm}{条件} & \bi{CST scope}{CST 範囲} & $\eta_{\rm attn}$ & \bi{Ratio}{圧縮比} & \bi{Val CE}{検証 CE} & \bi{$\Delta$ vs.\ Dense}{対全結合差} & \bi{Tok/s}{速度}\\
+\midrule
+\texttt{d0} & Dense BF16 & --- & $1.00\times$ & 5.1026 & $0.0000$ & 106.7k\\
+\texttt{d2} & FFN only ($112D$) & --- & $1.79\times$ & 5.1889 & $+0.0863$ & 99.2k\\
+\midrule
+\texttt{d3} & All-CST ($2\times$ LR) & $0.0471$ & $2.97\times$ & 5.4812 & $+0.3786$ & 91.4k\\
+\texttt{d1} & All-CST (old FFN rule) & $0.0235$ & $2.97\times$ & 5.4226 & $+0.3200$ & 91.3k\\
+\texttt{d5} & \textbf{All-CST (Prop.\ 7 match)} & $\mathbf{0.0078}$ & $\mathbf{2.97\times}$ & \textbf{5.2258} & $\mathbf{+0.1232}$ & \textbf{91.6k}\\
+\texttt{d6} & All-CST ($0.45\times$ Prop.\ 7) & $0.0035$ & $2.97\times$ & 5.2667 & $+0.1641$ & 91.7k\\
+\texttt{d7} & All-CST ($0.24\times$ Prop.\ 7) & $0.0019$ & $2.97\times$ & 5.3354 & $+0.2328$ & 91.8k\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\bi{Matching $\eta_{\rm attn}$ to Proposition 7 cuts validation loss by $\mathbf{-0.1968}$\textbf{
+nats/token} over the naive rule (\texttt{d5} vs.\ \texttt{d1}), reducing the marginal cost
+of replacing all 32 Attention projections to $+0.0369$ nats/token beyond FFN-only
+(\texttt{d2}). Direct zero-free-parameter \texttt{lr\_rule=density} transfer across
+$D=512,1024$ (GQA) and the full-scratch 2B/4B/8B FineWeb-Edu scaling ladder are currently
+under execution.}
+{命題7の予測歩幅に合わせることで旧規則比 $\mathbf{-0.1968}$\textbf{ nats/token} 改善し（\texttt{d5} 対 \texttt{d1}）、全 32 注意射影の CST 化に伴う追加差は FFN 単体（\texttt{d2}）比 $+0.0369$ nats/token まで縮んだ。現在、自由変数なしの \texttt{lr\_rule=density} による $D=512,1024$（GQA）転用検証および 2B/4B/8B のゼロ学習スケーリング階段を実行中である。}

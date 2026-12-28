@@ -6,7 +6,7 @@ half-frequency basis.}
 {重み行列 $W\in\R^{n_o\times n_i}$ を空間領域に展開して逆伝播用に保持すると、広幅での線形パラメータ利点が失われる。
 式\eqref{eq:wave}の各因子は $\Omega_n$ 上の周波数構造を持つため、行列積は正規直交な半整数周波数基底へ直接移せる。}
 
-\strip{\textbf{\bi{Proposition 7. Real orthonormal spectral equivalence.}{命題7　実正規直交スペクトル等価性}}\quad
+\strip{\textbf{\bi{Proposition 8. Real orthonormal spectral equivalence.}{命題8　実正規直交スペクトル等価性}}\quad
 \bi{Let $\Omega_n^+=\{\tfrac12,\tfrac32,\ldots,\tfrac{n-1}2\}$ and form $O_n\in\R^{n\times n}$
 with paired rows $c_{\omega,j}=\sqrt{2/n}\cos(2\pi\omega j/n)$ and
 $s_{\omega,j}=\sqrt{2/n}\sin(2\pi\omega j/n)$ for $\omega\in\Omega_n^+$. Then $O_n\T O_n=I_n$,
@@ -39,18 +39,20 @@ with the spectral input $\widehat X=O_{n_i}X$.}
 \texttt{noretain} 経路では順伝播の行列積後に $\widehat W$ を破棄して逆伝播で再合成するため、保存状態はスペクトル入力 $\widehat X=O_{n_i}X$ のみとなる。}
 
 \topic{Orthonormal-basis FP8 spectral GEMM.}{正規直交基底上の FP8 スペクトル行列積}
-\bi{Because $O_n$ is orthogonal and dense, multiplying in the spectral basis delocalizes
-spatial channel outliers before quantization. The SM89/SM120a path quantizes only GEMM
-operands ($\widehat W,\widehat X,\widehat{\mathrm dY}$) to 1-byte \texttt{float8\_e4m3fn}
-with device-resident FP32 scales (CUDA-Graph-safe, zero host sync)~\cite{fp8}, while Atom
-parameters $p$, gradients $\mathrm dP$, CSTAdam moments and NUFFT transforms remain FP32.
-Against an independent FP64 oracle at $12288\times 4096$ and $16384\times 4096$, output
-relative $L_2$ error is $2.2\times 10^{-6}$ (FP32), $3.3$--$3.8\times 10^{-3}$ (BF16-IO)
-and $3.7$--$3.9\times 10^{-2}$ (FP8).}
-{直交変換 $O_n$ は空間軸の突出チャネルを周波数全体に分散させる。SM89/SM120a 経路では行列積の入力（$\widehat W,\widehat X,\widehat{\mathrm dY}$）のみをデバイス常駐 FP32 スケール付きの1バイト \texttt{float8\_e4m3fn} に量子化し（CUDA グラフ対応・ホスト同期なし）~\cite{fp8}、Atom 変数 $p$・勾配 $\mathrm dP$・CSTAdam 状態・NUFFT は FP32 のまま保つ。$12288\times 4096$ および $16384\times 4096$ での FP64 基準に対する出力相対 $L_2$ 誤差は FP32 で $2.2\times 10^{-6}$、BF16-IO で $3.3$--$3.8\times 10^{-3}$、FP8 で $3.7$--$3.9\times 10^{-2}$ である。}
+\bi{Because $O_n$ is orthogonal and dense, multiplying in the spectral basis naturally
+delocalizes spatial channel outliers before quantization, providing an orthogonal-rotation
+benefit akin to QuaRot~\cite{quarot} with no extra transform. The SM89/SM120a path quantizes
+only GEMM operands ($\widehat W,\widehat X,\widehat{\mathrm dY}$) to 1-byte
+\texttt{float8\_e4m3fn} with device-resident FP32 scales (CUDA-Graph-safe, zero host
+sync)~\cite{fp8}, while Atom parameters $p$, gradients $\mathrm dP$, CSTAdam moments and
+NUFFT transforms remain FP32. Against an independent FP64 oracle across $2048\times 512$ to
+$16384\times 4096$, output relative $L_2$ error is $2.2\times 10^{-6}$ (FP32),
+$3.3$--$3.8\times 10^{-3}$ (BF16-IO) and $3.7$--$3.9\times 10^{-2}$ (FP8, identical for
+\texttt{retain} and \texttt{noretain}).}
+{直交変換 $O_n$ は空間軸の突出チャネルを周波数全体に分散させるため、追加変換なしで QuaRot~\cite{quarot} と同様の直交回転量子化効果を得る。SM89/SM120a 経路では行列積の入力（$\widehat W,\widehat X,\widehat{\mathrm dY}$）のみをデバイス常駐 FP32 スケール付きの1バイト \texttt{float8\_e4m3fn} に量子化し（CUDA グラフ対応・ホスト同期なし）~\cite{fp8}、Atom 変数 $p$・勾配 $\mathrm dP$・CSTAdam 状態・NUFFT は FP32 のまま保つ。$2048\times 512$～$16384\times 4096$ の FP64 基準に対する出力相対 $L_2$ 誤差は FP32 で $2.2\times 10^{-6}$、BF16-IO で $3.3$--$3.8\times 10^{-3}$、FP8 で $3.7$--$3.9\times 10^{-2}$（\texttt{retain}/\texttt{noretain} 完全一致）である。}
 
 \begin{center}
-\footnotesize\renewcommand{\arraystretch}{1.10}
+\footnotesize\renewcommand{\arraystretch}{1.08}
 \begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
 \bi{SwiGLU All-CST stack}{SwiGLU 全層 CST} & \bi{Dense}{全結合} & \bi{CST}{CST} & \bi{Ratio}{圧縮比} & \bi{Mode}{方式} & \bi{GC}{GC} & \bi{Peak}{最大確保}\\
@@ -64,9 +66,11 @@ $6144/16384,\ L{=}64$ (512 tok) & 28.99B & 881.6M & $32.9\times$ & FP8 & Yes & \
 \bottomrule
 \end{tabular*}
 \end{center}
-\bi{Measured on an NVIDIA RTX PRO 6000 Blackwell (SM120a, 96\,GB, CUDA 12.9, PyTorch 2.9.1)
-for complete forward, backward and FP32 CSTAdam steps (\texttt{noretain}, \texttt{qk28/vo28/ffn112},
-\texttt{sm120\_fp8\_01}, 439/439 GPU tests passed). Because the shared GPU had concurrent
-load during this memory/oracle audit, isolated SM120a wall-clock throughput is deferred to
-an idle-GPU benchmark.}
-{NVIDIA RTX PRO 6000 Blackwell（SM120a、96\,GB、CUDA 12.9、PyTorch 2.9.1）での順伝播・逆伝播・FP32 CSTAdam 更新全体の最大確保メモリ（\texttt{noretain}、\texttt{qk28/vo28/ffn112}、\texttt{sm120\_fp8\_01}、GPU テスト 439/439 通過）。監査時は共有 GPU に他ジョブの計算負荷があったため、SM120a 単体の実行時間比較は GPU アイドル時の測定に留保する。}
+\bi{Full forward, backward and FP32 CSTAdam peak VRAM (\texttt{noretain}, \texttt{qk28/vo28/ffn112})
+on RTX PRO 6000 (SM120a, 96\,GB, 439/439 tests) and reproduced identically on a dedicated
+RTX 6000 Ada (SM89, 48\,GB, 0\% prior load: 8B $10.67$/$7.03\,\text{GiB}$, 32B
+$20.34\,\text{GiB}$). On dedicated SM89 (40 iters), \texttt{retain} FP8 single-layer
+fwd+bwd stays within $1.49\times$ ($3072^2$), $1.73\times$ ($8192\times 2048$) and
+$2.36$--$2.41\times$ ($12288$/$16384\times 4096$) of Dense BF16; isolated SM120a timing
+awaits an idle Blackwell GPU.}
+{RTX PRO 6000（SM120a、96\,GB、439/439 テスト通過）での順・逆伝播＋FP32 CSTAdam 更新全体の最大確保メモリ（\texttt{noretain}、\texttt{qk28/vo28/ffn112}）。占有 RTX 6000 Ada（SM89、48\,GB、事前負荷 0\%）でも一致を確認した（8B $10.67$/$7.03\,\text{GiB}$、32B $20.34\,\text{GiB}$）。占有 SM89 の単層順＋逆伝播（40回）では \texttt{retain} FP8 が Dense BF16 比 $1.49\times$（$3072^2$）、$1.73\times$（$8192\times 2048$）、$2.36$--$2.41\times$（$12288$/$16384\times 4096$）であった（SM120a 単体速度はアイドル待ち）。}
