@@ -1,13 +1,13 @@
 \parttitle{Orthonormal tangent-frame CSTAdam}{正規直交接フレーム CSTAdam}\label{sec:algorithm}
-\bi{We formulate \emph{Orthonormal Tangent-Frame CSTAdam} (Algorithm~1'), which runs
+\bi{We formulate \emph{Orthonormal Tangent-Frame CSTAdam} (Algorithm~1), which runs
 standard Adam inside each atom's $5$-dimensional orthonormal tangent frame
 $\mathcal{T}_r=\operatorname{span}(U_r(\xi_r))$, retracts onto the rank-one cone via exact
 Variable Projection~\cite{varpro}, and transports first moments by guard-free orthogonal
 projection. It has \emph{zero} ad-hoc penalty constants ($K=0$ canonical) and \emph{zero}
 amplitude-clipping thresholds.}
-{各 Atom の5次元正規直交接フレーム $\mathcal{T}_r=\operatorname{span}(U_r(\xi_r))$ 上で標準 Adam を実行し、厳密な Variable Projection~\cite{varpro} でランク1円錐へ戻し、保護閾値なしの直交射影で一次モーメントを輸送する\emph{正規直交接フレーム CSTAdam}（アルゴリズム1'）を定式化する。経験的ペナルティ定数（標準 $K=0$）も振幅クリップ閾値も一切持たない。}
+{各 Atom の5次元正規直交接フレーム $\mathcal{T}_r=\operatorname{span}(U_r(\xi_r))$ 上で標準 Adam を実行し、厳密な Variable Projection~\cite{varpro} でランク1円錐へ戻し、保護閾値なしの直交射影で一次モーメントを輸送する\emph{正規直交接フレーム CSTAdam}（アルゴリズム1）を定式化する。経験的ペナルティ定数（標準 $K=0$）も振幅クリップ閾値も一切持たない。}
 
-\strip{\textbf{\bi{Algorithm 1'. Orthonormal Tangent-Frame CSTAdam (one table)}{アルゴリズム1'　正規直交接フレーム CSTAdam（単一の表）}}\par
+\strip{\textbf{\bi{Algorithm 1. Orthonormal Tangent-Frame CSTAdam (one table)}{アルゴリズム1　正規直交接フレーム CSTAdam（単一の表）}}\par
 \smallskip
 \bi{Initialize $\tilde M_0=\tilde V_0=0\in\R^{A\times 5}$. For each atom $r\in\{1,\dots,A\}$ at step $t\ge 1$ with ambient weight gradient $G_W=\nabla_W\ell_t$:}
 {$\tilde M_0=\tilde V_0=0\in\R^{A\times 5}$ と初期化する。各更新 $t\ge 1$・各 Atom $r\in\{1,\dots,A\}$ に対し、重み空間勾配 $G_W=\nabla_W\ell_t$ から次を実行する。}\par
@@ -91,13 +91,13 @@ under the rank-one isotropy of Lemma~2.
 (iii)~\emph{Folded/external scale equivariance.} For any constant scalar branch factor $s>0$,
 the external model $y_{\rm ext}=s\,W(a,\xi)x$ and amplitude-folded model
 $y_{\rm fold}=W(sa,\xi)x$ generate identical step-for-step weight trajectories
-$sW(a_t,\xi_t)\equiv W(a_t^{\rm fold},\xi_t^{\rm fold})$ under Algorithm~1' if and only if
+$sW(a_t,\xi_t)\equiv W(a_t^{\rm fold},\xi_t^{\rm fold})$ under Algorithm~1 if and only if
 $(\eta_{\rm fold},\epsilon_{\rm fold})=(s\eta_{\rm ext},\epsilon_{\rm ext}/s)$ (and matching
 decoupled weight decay $\eta_D\lambda_{\rm wd}$). Raw coordinate Adam violates this
 equivariance on step~1.}
 {(i)~\emph{縮小輸送}：任意の $\xi_-,\xi_+$ と $\tilde m\in\R^5$ に対し $Q=U_r(\xi_+)\T U_r(\xi_-)$ は $\|Q\|_{\op}\le1$ および $\|\tilde m\|_2^2-\|Q\tilde m\|_2^2=\|(I-\Pi_+)U_r(\xi_-)\tilde m\|_2^2\ge0$ を $a_r$ による除算や閾値なしで満たし、閉形式の軸内積で Atom あたり $O(1)$ で計算できる。
 (ii)~\emph{等方保存二次モーメント}：$\tilde V_+=\tilde V_-$ の保持は補題2の等方性の下で厳密に同変である。
-(iii)~\emph{折畳み／外付けスケール同変性}：任意の正定数分岐係数 $s>0$ に対し、外付けモデル $y_{\rm ext}=s\,W(a,\xi)x$ と振幅折畳みモデル $y_{\rm fold}=W(sa,\xi)x$ は、$(\eta_{\rm fold},\epsilon_{\rm fold})=(s\eta_{\rm ext},\epsilon_{\rm ext}/s)$（および共通の分離重み減衰 $\eta_D\lambda_{\rm wd}$）のときかつそのときに限りアルゴリズム1'の下で全ステップ厳密一致 $sW(a_t,\xi_t)\equiv W(a_t^{\rm fold},\xi_t^{\rm fold})$ を満たす。生座標 Adam は第1歩目でこの同変性を破る。}}
+(iii)~\emph{折畳み／外付けスケール同変性}：任意の正定数分岐係数 $s>0$ に対し、外付けモデル $y_{\rm ext}=s\,W(a,\xi)x$ と振幅折畳みモデル $y_{\rm fold}=W(sa,\xi)x$ は、$(\eta_{\rm fold},\epsilon_{\rm fold})=(s\eta_{\rm ext},\epsilon_{\rm ext}/s)$（および共通の分離重み減衰 $\eta_D\lambda_{\rm wd}$）のときかつそのときに限りアルゴリズム1の下で全ステップ厳密一致 $sW(a_t,\xi_t)\equiv W(a_t^{\rm fold},\xi_t^{\rm fold})$ を満たす。生座標 Adam は第1歩目でこの同変性を破る。}}
 
 \topic{Proof and implementation note.}{証明と実装上の注記}
 \bi{Part~(i) follows directly from $U_\pm\T U_\pm=I_5$, since $Q\T Q=U_-\T\Pi_+ U_-\preceq I_5$.

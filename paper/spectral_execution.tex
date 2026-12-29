@@ -80,3 +80,38 @@ enables \texttt{mb=16}, letting FP32-CSTAdam 8B All-CST FP8 ($23.2\times$) outpa
 8-bit-AdamW Dense (\texttt{mb=2}) at \textbf{1,788 vs.\ 1,716 tok/s} ($23.67$ vs.\
 $37.78\,\text{GiB}$).}
 {RTX PRO 6000（SM120a、96\,GB、439/439 テスト通過）での順・逆伝播＋FP32 CSTAdam 最大確保メモリ（\texttt{noretain}）。占有 RTX 6000 Ada（SM89、48\,GB、事前負荷 0\%）でも一致した（8B $10.67$/$7.03$、32B $20.34\,\text{GiB}$）。アイドル状態の SM120a Blackwell 単体監査（背景負荷 0\%・\texttt{timing\_clean=True}）では、\texttt{packed\_retain\_fp8} 単層 fwd+bwd が生 cuBLAS Dense BF16 比 \textbf{1.47--1.69$\times$}（$3072\times 3072$：$0.653$ 対 $0.435\,\text{ms}$、$8192\times 2048$：$1.227$ 対 $0.833\,\text{ms}$、$12288\times 4096$：$3.933$ 対 $2.324\,\text{ms}$、$16384\times 4096$：$5.263$ 対 $3.114\,\text{ms}$）、積層最大 VRAM（確保／予約）は 8B GC で $7.21/7.74\,\text{GiB}$、32B GC で $20.82/21.85\,\text{GiB}$（単一 24\,GB GPU に収容可能）であった。SM89 単層では Dense BF16 比 $1.49$--$2.41\times$、8B 実学習（32,768 tok/step、GC）では余剰 VRAM により \texttt{mb=16} が使え、FP32 CSTAdam の 8B 全層 CST（$23.2\times$ 圧縮）が 8-bit AdamW の 8B Dense（\texttt{mb=2}）を実測速度でも逆転した（\textbf{1,788 対 1,716 tok/s}、確保 $23.67$ 対 $37.78\,\text{GiB}$）。}}
+
+\topic{Full-stack B300 (\texttt{SM103a}) 4-quadrant throughput: 8B All-CST outpaces 8B Dense.}{B300（\texttt{SM103a}）4 象限実測：8B 全層 CST が 8B 全結合を実測速度で逆転}
+\bi{Combining Blackwell \texttt{SM103a} kernel optimizations ($228\,\text{KiB}$ SMEM column
+passes, single full $[n_o,n_i]$ $\mathrm d\widehat W$ GEMM, \texttt{FAST\_ACCUM=0} cuBLASLt
+FP8 with $4{\times}4$ register-tiled transpose, CUDA-Graph-safe dual-stream overlap, and
+\texttt{torch.library.custom\_op}) with a single-launch fused orthonormal-frame
+\texttt{CSTAdamW} ($224$ heterogeneous CST tensors in one kernel, conic polynomial reducing
+$6\to 2$ \texttt{sincosf}/atom) and \texttt{torch.compile} non-linear fusion accelerates
+4B All-CST FP8 by $\mathbf{1.65\times}$ ($1{,}814\to 1{,}099\,\text{ms/step}$) and 8B by
+$\mathbf{2.08\times}$ ($3{,}530\to 1{,}695\,\text{ms/step}$, 373/373 SM103a CUDA tests
+passing). Because 8B All-CST model and FP32 optimizer states consume only ${\sim}10\,\text{GiB}$
+(vs.\ ${\sim}95\,\text{GiB}$ for 8B Full Dense), 8B All-CST runs \emph{without} gradient
+checkpointing on a single B300 and beats both 8B Dense BF16 and compiled 8B Dense FP8 in
+wall-clock throughput, while reducing backbone optimizer latency by $\mathbf{60\text{--}82.5\times}$:}
+{Blackwell \texttt{SM103a} 向けカーネル最適化（$228\,\text{KiB}$ 共有メモリ列変換・単一 $[n_o,n_i]$ $\mathrm d\widehat W$ 行列積・\texttt{FAST\_ACCUM=0} cuBLASLt FP8 と $4{\times}4$ レジスタ転置・CUDA Graph 安全デュアルストリーム重複・\texttt{custom\_op} 登録）に、単一起動の融合正規直交フレーム \texttt{CSTAdamW}（全 224 テンソルを 1 カーネル起動・円錐多項式で \texttt{sincosf} を $6\to 2$ 回へ削減）と \texttt{torch.compile} 融合を組み合わせた結果、4B で $\mathbf{1.65\times}$（$1{,}814\to 1{,}099\,\text{ms/step}$）、8B で $\mathbf{2.08\times}$（$3{,}530\to 1{,}695\,\text{ms/step}$、SM103a CUDA テスト 373/373 通過）の高速化を達成した。8B 全層 CST はモデル＋FP32 最適化器状態がわずか約 $10\,\text{GiB}$（8B 全結合は約 $95\,\text{GiB}$）のため、単一 B300 上で勾配チェックポイント\emph{なし}で収まり、8B 全結合 BF16・FP8 の双方を実測スループットで上回りつつバックボーン最適化器を $\mathbf{60\text{--}82.5\times}$ 高速化する。}
+\begin{center}
+\vspace{-4pt}\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.04}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\toprule
+\bi{Scale (32k tok/step)}{規模 (32k tok/step)} & \bi{Arm / Precision (layout)}{構成 / 精度（配置）} & \bi{Step (ms)}{時間} & \bi{Tok/s}{速度} & \bi{Alloc}{確保} & \bi{OptOrd}{通常Opt} & \bi{OptCST}{CST Opt}\\
+\midrule
+4B ($16.0\times$ comp) & \textbf{All-CST FP8} (\texttt{32x1, gc=OFF}) & \textbf{1,098.6} & \textbf{29,828} & \textbf{113.7\,GiB} & 6.3\,ms & \textbf{2.81\,ms}\\
+4B ($16.0\times$ comp) & All-CST BF16 (\texttt{32x1, gc=OFF}) & 1,182.1 & 27,721 & 139.7\,GiB & 6.3\,ms & 2.82\,ms\\
+4B ($1.0\times$) & Full Dense BF16 (\texttt{32x1, gc=OFF}) & 870.7 & 37,633 & 154.4\,GiB & 168.5\,ms & ---\\
+4B ($1.0\times$) & Full Dense FP8 (\texttt{32x1, gc=OFF}) & 1,053.3 & 31,110 & 149.4\,GiB & 159.6\,ms & ---\\
+\midrule
+8B ($23.2\times$ comp) & \textbf{All-CST FP8} (\texttt{32x1, gc=OFF}) & \textbf{1,694.9} & \textbf{19,334} & 155.9\,GiB & 8.2\,ms & \textbf{3.73\,ms}\\
+8B ($23.2\times$ comp) & All-CST BF16 (\texttt{32x1, gc=OFF}) & 1,900.1 & 17,246 & 191.9\,GiB & 8.3\,ms & 3.76\,ms\\
+8B ($1.0\times$) & Full Dense BF16 (\texttt{32x1, gc=ON}) & 1,761.9 & 18,599 & 101.3\,GiB & 307.8\,ms & ---\\
+8B ($1.0\times$) & Full Dense FP8 (\texttt{32x1, gc=ON}) & 1,928.9 & 16,988 & 101.4\,GiB & 302.4\,ms & ---\\
+8B ($23.2\times$ comp) & \textbf{All-CST FP8} (\texttt{16x2, gc=ON}) & 2,925.9 & 11,199 & \textbf{21.0\,GiB} & 8.2\,ms & 3.73\,ms\\
+8B ($1.0\times$) & Full Dense BF16 (\texttt{16x2, gc=ON}) & 1,797.3 & 18,232 & 107.1\,GiB & 306.9\,ms & ---\\
+\bottomrule
+\end{tabular*}
+\end{center}

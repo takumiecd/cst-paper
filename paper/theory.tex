@@ -13,7 +13,7 @@ rather than quadratically. Each Split Fourier atom stores a signed amplitude, tw
 positions and two spectral angles. We prove a linear-budget approximation bound and construct
 a width-$4D$ GELU block that no narrower one-hidden-layer network approximates arbitrarily
 well under Gaussian inputs. To train these continuous atoms without coordinate distortion,
-we introduce \emph{Orthonormal Tangent-Frame CSTAdam} (Algorithm~1'), which optimizes inside
+we introduce \emph{Orthonormal Tangent-Frame CSTAdam} (Algorithm~1), which optimizes inside
 each atom's globally smooth orthonormal $5$-frame $U_r(\xi_r)$ with zero movement penalty
 ($K=0$), exact Variable-Projection / $\mathrm{Gr}(1,N)$ conic retraction
 ($\|w_r\|_2\le\tfrac12$), and guard-free contractive first-moment transport
@@ -23,14 +23,24 @@ expected descent yields the zero-free-parameter law $\eta=\kappa\,\eta_D$
 a strict Jensen descent bonus over dense Adam. We prove $O(D)$ full-rank width feature
 learning and show that CompleteP ($\alpha=1.0$, FP32 residual accumulation, $\mu$P boundary
 scaling) is the unique depth-invariant exponent for CST. Executing in an orthonormal
-half-frequency basis delivers dynamic FP8 GEMM ($1.47$--$1.69\times$ Dense BF16 on idle
-SM120a, fitting an 8B All-CST stack in $7.21\,\text{GiB}$ and 32B in $20.82\,\text{GiB}$).
-On FineWeb-Edu, a single universal anchor (\texttt{lr=1.8e-3}) transfers zero-shot across
-widths and depths: CompleteP flips Depth-$\mu$P's loss at $L=16$ ($+0.0110$) into a
-$-0.0236$ win over $2.97\times$-larger Full Dense, and at $D=1024$ GQA ($5.85\times$
-compression) All-CST outperforms both exact-budget Thin-Dense ($-0.0663$) and Full Dense
-($-0.0135$).}
-{学習変数を幅 $D$ の二乗ではなく線形に抑えながら広い層を保つ。Split Fourier の各 Atom は符号付き振幅・二つの連続位置・二つのスペクトル角を持つ。線形予算の近似定理とガウス入力下の幅 $4D$ GELU 分離定理を証明した上で、座標歪みを根本から排除する\emph{正規直交接フレーム CSTAdam}（アルゴリズム1'）を提案する。本手法は各 Atom の大域滑らかな正規直交 5 フレーム $U_r(\xi_r)$ 上でペナルティゼロ（$K=0$）・厳密 Variable Projection / $\mathrm{Gr}(1,N)$ 円錐レトラクション（$\|w_r\|_2\le\tfrac12$）・保護閾値なしの縮小一次モーメント輸送（$\|U_+^\top U_-\|_{\op}\le1$）を行う。直積直交不変性のみから自由変数ゼロの転移則 $\eta=\kappa\,\eta_D$（$\kappa=N/(5A)$＝圧縮比）を導き、異方性特徴下ではイェンセンの不等式により全結合 Adam を厳密に上回る期待降下ボーナスを示した。さらに $O(D)$ フルランク幅特徴学習と、CompleteP（$\alpha=1.0$・FP32 残差累積・$\mu$P 境界層）が CST 唯一の深さ不変指数であることを証明する。正規直交半整数周波数基底での動的 FP8 実行はアイドル SM120a で Dense BF16 比 $1.47$--$1.69\times$、8B 全層 CST を $7.21\,\text{GiB}$・32B を $20.82\,\text{GiB}$ に収める。FineWeb-Edu では単一基準学習率（\texttt{lr=1.8e-3}）のゼロ調整転移で、$L=16$ における Depth-$\mu$P の劣位（$+0.0110$）を CompleteP が $2.97\times$ 大規模 Full Dense への $-0.0236$ 逆転勝ちへ反転させ、$D=1024$ GQA（$5.85\times$ 圧縮）でも同予算 Thin-Dense（$-0.0663$）および Full Dense（$-0.0135$）の双方を上回った。}}
+half-frequency basis delivers dynamic FP8 GEMM with zero accuracy loss ($4.68335$ vs.\
+$4.68343$ CE against BF16 at 4B); on NVIDIA B300 (\texttt{SM103a}), full-stack optimization
+yields $1.65$--$2.08\times$ speedups, $60$--$82.5\times$ faster backbone optimizer steps,
+and \emph{faster} real wall-clock throughput than 8B Full Dense ($1{,}695$ vs.\
+$1{,}762\,\text{ms/step}$ BF16 and $1{,}929\,\text{ms/step}$ FP8 without gradient
+checkpointing, or $21.0$ vs.\ $107.1\,\text{GiB}$ with checkpointing). On FineWeb-Edu, a
+single universal anchor (\texttt{lr=1.8e-3}) transfers zero-shot across four scales from
+$D=1024$ ($5.85\times$) through 2B ($11.7\times$), 4B ($16.0\times$), and 8B
+($23.2\times$), outperforming both exact-budget Thin-Dense and Full Dense at all four
+scales (including 2B Full Dense at $2\times$ LR), while 3-seed $D=512$ ablations confirm
+gains over Thin-Dense, Low-Rank, and frozen-$\xi$ controls. Finally, we derive the
+long-horizon Langevin temperature ($T_{\rm CST}/T_{\rm Dense}=c\kappa$) and centrifugal
+amplitude pump ($\Delta(a^2)=(1+\frac{8\beta_1}{1+\beta_1})\eta^2$) of guard-free transport
+and map the pure 1-epoch long-horizon frontier: at 8B ($23.2\times$ reduction, $98.3\text{M}$
+fresh tokens, \texttt{gc=OFF}), All-CST FP8 runs $1.17\times$ faster than 8B Full Dense
+BF16, leads through $73.7\text{M}$ tokens ($-0.152$ CE at 1k), and finishes within
+$+0.0150$ CE ($3.7976$ vs.\ $3.7826$, winning by $\approx 0.05$ CE at equal wall-clock time).}
+{学習変数を幅 $D$ の二乗ではなく線形に抑えながら広い層を保つ。Split Fourier の各 Atom は符号付き振幅・二つの連続位置・二つのスペクトル角を持つ。線形予算の近似定理とガウス入力下の幅 $4D$ GELU 分離定理を証明した上で、座標歪みを根本から排除する\emph{正規直交接フレーム CSTAdam}（アルゴリズム1）を提案する。本手法は各 Atom の大域滑らかな正規直交 5 フレーム $U_r(\xi_r)$ 上でペナルティゼロ（$K=0$）・厳密 Variable Projection / $\mathrm{Gr}(1,N)$ 円錐レトラクション（$\|w_r\|_2\le\tfrac12$）・保護閾値なしの縮小一次モーメント輸送（$\|U_+^\top U_-\|_{\op}\le1$）を行う。直積直交不変性のみから自由変数ゼロの転移則 $\eta=\kappa\,\eta_D$（$\kappa=N/(5A)$＝圧縮比）を導き、異方性特徴下ではイェンセンの不等式により全結合 Adam を厳密に上回る期待降下ボーナスを示した。さらに $O(D)$ フルランク幅特徴学習と、CompleteP（$\alpha=1.0$・FP32 残差累積・$\mu$P 境界層）が CST 唯一の深さ不変指数であることを証明する。正規直交半整数周波数基底での動的 FP8 実行は精度劣化ゼロ（4B で BF16 比 $4.68335$ 対 $4.68343$ CE）を保ち、NVIDIA B300（\texttt{SM103a}）上の最適化スタックは $1.65$--$2.08\times$ 高速化・最適化器 $60$--$82.5\times$ 高速化を達成し、8B 全層 CST は勾配チェックポイントなしで 8B 全結合（BF16 $1{,}762\,\text{ms}$・FP8 $1{,}929\,\text{ms}$）を実測速度で逆転（$1{,}695\,\text{ms/step}$）、GC 有効時は VRAM を $5.09\times$ 削減（$21.0$ 対 $107.1\,\text{GiB}$）する。FineWeb-Edu では単一基準（\texttt{lr=1.8e-3}）のゼロ調整転移で $D=1024$（$5.85\times$）・2B（$11.7\times$）・4B（$16.0\times$）・8B（$23.2\times$）の4規模すべてで同予算 Thin-Dense および Full Dense（2B $2\times$LR 対照を含む）に勝利し、$D=512$ の3シード・低ランク・位置固定アブレーションでも優位を確認した。さらに長期学習のランジュバン温度（$T_{\rm CST}/T_{\rm Dense}=c\kappa$）と遠心振幅ポンプ（$\Delta(a^2)=(1+\frac{8\beta_1}{1+\beta_1})\eta^2$）を導出し、純粋 1-Epoch 長期検証では 8B 全層 CST FP8（$23.2\times$ 圧縮・\texttt{gc=OFF}・$1.17\times$ 高速）が 8B 全結合を $73.7\text{M}$ トークンまでリード（1k で $-0.152$ CE）し、$98.3\text{M}$ トークン到達時も $+0.0150$ CE 差（$3.7976$ 対 $3.7826$、同一経過時間では約 $0.05$ CE 勝）に肉薄することを示した。}}
 \smallskip
 \parttitle{What does a parameter buy?}{学習変数の数と中間層の幅}
 \bi{Consider one bias-free feed-forward block, with each input represented by a column.
@@ -63,12 +73,12 @@ Split Fourier & $4D$ & $10mD$ & $5m/(4D)$\\
 Sections~\ref{sec:approximation}--\ref{sec:width} prove when wide CST compresses well and
 strictly separates from narrow blocks. Training continuous atoms also faces amplitude-cone
 scaling: Sections~\ref{sec:geometry}--\ref{sec:density} derive Orthonormal Tangent-Frame
-CSTAdam (Algorithm~1'), exact VarPro retraction, guard-free transport, $\eta=\kappa\,\eta_D$,
+CSTAdam (Algorithm~1), exact VarPro retraction, guard-free transport, $\eta=\kappa\,\eta_D$,
 the anisotropy bonus, $O(D)$ feature learning, and unique CompleteP ($\alpha=1$) depth
 transfer. Section~\ref{sec:systems} covers spectral FP8 execution, and
 Sections~\ref{sec:modern_llm}--\ref{sec:empirical_scaling} report audited LLM and byte-FFN
 results.}
-{$D=1024,m=112$ では同変数で中間幅 4096 か 560 かの選択となり、第\ref{sec:approximation}～\ref{sec:width}節で近似条件と広幅分離定理を証明する。また連続 Atom の学習では振幅による円錐歪みが課題となる。第\ref{sec:geometry}～\ref{sec:density}節で正規直交接フレーム CSTAdam（アルゴリズム1'）・厳密 VarPro レトラクション・保護なし輸送・転移則 $\eta=\kappa\,\eta_D$・異方性ボーナス・$O(D)$ 幅特徴学習・唯一の深さ不変則 CompleteP（$\alpha=1$）を証明し、第\ref{sec:systems}節でスペクトル FP8 実行、第\ref{sec:modern_llm}～\ref{sec:empirical_scaling}節で監査済み実証を示す。}
+{$D=1024,m=112$ では同変数で中間幅 4096 か 560 かの選択となり、第\ref{sec:approximation}～\ref{sec:width}節で近似条件と広幅分離定理を証明する。また連続 Atom の学習では振幅による円錐歪みが課題となる。第\ref{sec:geometry}～\ref{sec:density}節で正規直交接フレーム CSTAdam（アルゴリズム1）・厳密 VarPro レトラクション・保護なし輸送・転移則 $\eta=\kappa\,\eta_D$・異方性ボーナス・$O(D)$ 幅特徴学習・唯一の深さ不変則 CompleteP（$\alpha=1$）を証明し、第\ref{sec:systems}節でスペクトル FP8 実行、第\ref{sec:modern_llm}～\ref{sec:empirical_scaling}節で監査済み実証を示す。}
 \clearpage
 \input{representation.tex}
 \clearpage

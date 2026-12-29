@@ -1,8 +1,8 @@
 \parttitle{Universal scaling: transfer, anisotropy bonus, width and depth}{統一スケーリング則：転移・異方性ボーナス・幅・深さ}\label{sec:density}
-\bi{Because Algorithm~1' eliminates amplitude distortion from the optimizer itself,
+\bi{Because Algorithm~1 eliminates amplitude distortion from the optimizer itself,
 hyperparameter transfer across layer shapes, compression ratios, widths $D$, and depths $L$
 reduces to four clean structural theorems with \emph{zero} empirical fitting constants.}
-{アルゴリズム1'は最適化器自身から振幅歪みを排除したため、層形状・圧縮比・幅 $D$・深さ $L$ を跨ぐハイパーパラメータ転移は、経験的フィッティング定数を一切含まない四つの構造定理へ帰着する。}
+{アルゴリズム1は最適化器自身から振幅歪みを排除したため、層形状・圧縮比・幅 $D$・深さ $L$ を跨ぐハイパーパラメータ転移は、経験的フィッティング定数を一切含まない四つの構造定理へ帰着する。}
 
 \strip{\textbf{\bi{Lemma 2 \& Theorem 3. Rank-one orbit law-matched transfer.}{補題2・定理3　ランク1軌道による法則一致転移則}}\quad
 \bi{Let $G=\sum_{b=1}^B\delta_b x_b\T\in\R^{n_o\times n_i}$ ($N=n_on_i$) be any random
@@ -98,8 +98,8 @@ work) and the upper bound (via frame-operator norm), as well as in $\eta/|a_0|$.
 \bi{Consider an $L$-layer residual Transformer $x_{\ell+1}=x_\ell+s_L f_\ell(\operatorname{RMSNorm}(x_\ell))$
 with external branch scaling $s_L=\frac{1}{\sqrt{2L_{\rm ref}}}(L_{\rm ref}/L)^\alpha$ and
 dense learning rate $\eta_D=\eta_{\rm ref}(D_{\rm ref}/D)(L_{\rm ref}/L)^{1-\alpha}$
-($\alpha\in[\tfrac12,1]$)~\cite{depthmup,completep}. Under Algorithm~1' with~\eqref{eq:kappa_law}:}
-{外付け分岐スケーリング $s_L=\frac{1}{\sqrt{2L_{\rm ref}}}(L_{\rm ref}/L)^\alpha$ と全結合学習率 $\eta_D=\eta_{\rm ref}(D_{\rm ref}/D)(L_{\rm ref}/L)^{1-\alpha}$（$\alpha\in[\tfrac12,1]$）を持つ $L$ 層残差 Transformer $x_{\ell+1}=x_\ell+s_L f_\ell(\operatorname{RMSNorm}(x_\ell))$~\cite{depthmup,completep} に対し、式\eqref{eq:kappa_law}によるアルゴリズム1'では次が成り立つ。}
+($\alpha\in[\tfrac12,1]$)~\cite{depthmup,completep}. Under Algorithm~1 with~\eqref{eq:kappa_law}:}
+{外付け分岐スケーリング $s_L=\frac{1}{\sqrt{2L_{\rm ref}}}(L_{\rm ref}/L)^\alpha$ と全結合学習率 $\eta_D=\eta_{\rm ref}(D_{\rm ref}/D)(L_{\rm ref}/L)^{1-\alpha}$（$\alpha\in[\tfrac12,1]$）を持つ $L$ 層残差 Transformer $x_{\ell+1}=x_\ell+s_L f_\ell(\operatorname{RMSNorm}(x_\ell))$~\cite{depthmup,completep} に対し、式\eqref{eq:kappa_law}によるアルゴリズム1では次が成り立つ。}
 \begin{equation}
  \frac{\eta}{|a_0|}\propto L^{\alpha-1},
  \qquad
@@ -130,3 +130,32 @@ scales as $m_w^{-1}$ (eliminating width blow-up), forward updates $\Delta x_0=\D
 and $\Delta z=m_w^{-1}(x_L\T\Delta E+E\Delta x_L)$ are both $\Theta(1)$, and input/output
 backward gradients onto $E$ share the exact same $\Theta(m_w^{-1})$ scale.}
 {外付け分岐で振幅を縮小せず $|a_0|=\Theta(1)$ とすれば式\eqref{eq:kappa_law}より $\eta=\kappa\eta_D\propto L^{\alpha-1}$ となり、辞書回転角 $\phi\approx\eta/|a_0|$ は $L^{\alpha-1}$ に比例する。深さによらず $\phi=\Theta(1)$ とブロック内非線形更新を同時に保つのは $\alpha=1$ のみであり、FP32 残差加算により $s_{32}=0.0625$ のような小係数でも BF16 仮数部丸め落ちを防ぐ。また tied 埋め込み $E\in\R^{V\times D}$（$\sigma_E=\Theta(1),\ \eta_E=\eta_{\rm ref}$）に出力除算 $z=m_w^{-1}Ex_L$ を入れると、初期ロジット分散は $m_w^{-1}$ に収まり、順伝播更新 $\Delta x_0,\Delta z$ がともに $\Theta(1)$、さらに $E$ への入力側・出力側逆伝播勾配が厳密に同じ $\Theta(m_w^{-1})$ 尺度で釣り合う。}
+
+\topic{Long-horizon Langevin temperature and centrifugal amplitude pump.}{長期学習におけるランジュバン温度と遠心振幅ポンプ}
+\bi{While Theorem~3 matches \emph{first-order} expected drift at $\eta=c\kappa\eta_D$
+($c=1$), uncorrelated stochastic step energy scales as
+$\E\|\Delta W_{\rm CST}^{\rm lin}\|_F^2=c^2\kappa\,\E\|\Delta W_{\rm Dense}\|_F^2$, so the
+effective Langevin temperature obeys $T_{\rm CST}/T_{\rm Dense}=c\kappa$. Moreover, in
+guard-free first-moment transport $Q_r=U_r(\xi_+)\T U_r(\xi_-)$, the radial-tangential
+coupling $Q_{0,1..4}=w_r\T+O(\|w_r\|^2)$ is anti-aligned with the tangential momentum
+$\tilde B_{t,1..4}$ because $w_r\propto -\tilde B_{t,1..4}/(a_r\sqrt{\tilde V})$. Even
+under pure zero-mean white noise $G\sim\mathcal N(0,I_N)$, this injects a persistent
+outward radial diffusion:}
+{定理3は $\eta=c\kappa\eta_D$（$c=1$）で\emph{一次}期待降下を一致させる一方、無相関な確率的ステップ二乗ノルムは $\E\|\Delta W_{\rm CST}^{\rm lin}\|_F^2=c^2\kappa\,\E\|\Delta W_{\rm Dense}\|_F^2$ となるため、実効ランジュバン温度は $T_{\rm CST}/T_{\rm Dense}=c\kappa$ に従う。さらに保護なし一次モーメント輸送 $Q_r=U_r(\xi_+)\T U_r(\xi_-)$ の動径-接空間結合 $Q_{0,1..4}=w_r\T+O(\|w_r\|^2)$ は $w_r\propto -\tilde B_{t,1..4}/(a_r\sqrt{\tilde V})$ より常に $\tilde B_{t,1..4}$ と逆向きに揃うため、完全なゼロ平均白色雑音 $G\sim\mathcal N(0,I_N)$ 下でも定常的な外向き動径拡散を生む。}
+\begin{equation}
+ \Delta_{\rm total}(a_r^2)=\left(1+\frac{8\beta_1}{1+\beta_1}\right)\eta^2
+ \;\approx\; 4.7895\,\eta^2 \quad(\beta_1=0.9),
+ \qquad
+ \frac{\|W_{{\rm CST},*}\|_F}{\|W_{{\rm Dense},*}\|_F}\approx 0.98\,c\sqrt{\kappa}.
+ \label{eq:centrifugal_pump}
+\end{equation}
+\bi{Direct white-noise simulation of Algorithm~1 confirms $D_{\rm eff}=4.865$ vs.\ $4.7895$
+($1.6\%$ error; $0.987$ without transport), and the resulting rotational-equilibrium ODE
+reproduces \texttt{pilot1024}'s 5,000-step empirical $|a|$ trajectory to $0.3\%$ at step
+1,000 ($0.2850$ vs.\ $0.2841$). Consequently, under long-horizon schedules that hold
+$\eta(t)$ near peak for thousands of steps, moderating $c$ (e.g., $c=0.5$ with matched
+$\eta\lambda_a=\eta_D\lambda_D$, or horizon-free norm cooling
+$c_g(t)=\min(1,\sqrt{a_{0,g}/\mathrm{rms}(a_g(t))})$) suppresses both thermal overshoot and
+centrifugal amplitude inflation by $c^2$ while preserving full contractive transport $Q$
+(Section~\ref{sec:modern_llm}).}
+{アルゴリズム1への白色雑音直接検証は $D_{\rm eff}=4.865$ 対 $4.7895$（誤差 $1.6\%$、輸送なし $0.987$）で一致し、対応する回転平衡 ODE は \texttt{pilot1024} 5,000 更新の $|a|$ 軌跡を Step 1,000 で $0.3\%$ 誤差（$0.2850$ 対 $0.2841$）まで再現する。ゆえに高学習率を長く維持する長期スケジュールでは、完全な縮小輸送 $Q$ を保ったまま $c$ を抑える（一致 $\eta\lambda_a=\eta_D\lambda_D$ での $c=0.5$ や、自由変数ゼロのノルム冷却 $c_g(t)=\min(1,\sqrt{a_{0,g}/\mathrm{rms}(a_g(t))})$）ことで過熱と遠心振幅膨張を同時に $c^2$ 倍抑制できる（第\ref{sec:modern_llm}節）。}
