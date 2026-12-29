@@ -1,64 +1,103 @@
-\parttitle{Modern All-CST Transformer: FP8 parity, density law and GQA transfer}{現代的全層 CST Transformer：FP8 一致性・密度則・GQA 転用}\label{sec:modern_llm}
-\bi{To move beyond three-layer byte FFNs, we evaluate a modern pre-norm decoder combining
-RoPE~\cite{rope}, RMSNorm~\cite{rmsnorm}, QK-Norm, GQA~\cite{gqa} and SwiGLU~\cite{swiglu}
-on GPT-2 BPE shards of FineWeb-Edu~\cite{fineweb} (disjoint validation shard, context 1024,
-batch 32,768 tok/step, RTX 6000 Ada). All Attention ($Q,K,V,O$ at $28D$, GQA $K,V$ at
-$28d_{\rm kv}$) and SwiGLU FFN (\texttt{gate/up/down} at $112D$) projections use
-\texttt{CSTLinear} (56 layers at $D=512$, $2.97\times$ reduction; 84 layers at $D=1024$
-GQA, $5.85\times$ reduction).}
-{3層バイト FFN を超える検証として、RoPE~\cite{rope}・RMSNorm~\cite{rmsnorm}・QK-Norm・GQA~\cite{gqa}・SwiGLU~\cite{swiglu} から成る現代的復号器を FineWeb-Edu~\cite{fineweb}（GPT-2 BPE、文書非重複検証、文脈長 1024、32,768 tok/step、RTX 6000 Ada）で学習した。Attention（$Q,K,V,O$ 各 $28D$、GQA の $K,V$ は $28d_{\rm kv}$）と SwiGLU（$112D$）の全線形層を \texttt{CSTLinear} で置換する（$D=512$ で 56 層・$2.97\times$ 削減、$D=1024$ GQA で 84 層・$5.85\times$ 削減）。}
+\parttitle{Modern All-CST Transformer: CompleteP, depth dissociation and scaling}{現代的全層 CST Transformer：CompleteP・深さ二重解離・スケーリング}\label{sec:modern_llm}
+\bi{We evaluate a modern pre-norm decoder combining RoPE~\cite{rope}, RMSNorm~\cite{rmsnorm},
+QK-Norm, GQA~\cite{gqa} and SwiGLU~\cite{swiglu} on GPT-2 BPE shards of
+FineWeb-Edu~\cite{fineweb} (disjoint validation shard, context 1024, batch 32,768 tok/step,
+1,000 updates = 32.8M tokens unless noted, \texttt{seed=42}). All Attention ($Q,K,V,O$ at
+$28D$, GQA $K,V$ at $28d_{\rm kv}$) and SwiGLU FFN (\texttt{gate/up/down} at $112D$)
+projections use \texttt{CSTLinear} trained with Algorithm~1'
+(\texttt{orthonormal\_frame=True}, $K=0$, exact $\eta=\kappa\,\eta_D$, matched decoupled
+amplitude weight decay). Every number below is audited from locally SHA256-verified
+\texttt{summary.json} records.}
+{RoPE~\cite{rope}・RMSNorm~\cite{rmsnorm}・QK-Norm・GQA~\cite{gqa}・SwiGLU~\cite{swiglu} を備える現代的復号器を FineWeb-Edu~\cite{fineweb}（GPT-2 BPE、文書非重複検証、文脈長 1024、32,768 tok/step、特記なき限り 1,000 更新 = 32.8M トークン、\texttt{seed=42}）で評価した。Attention（$Q,K,V,O$ 各 $28D$、GQA $K,V$ は $28d_{\rm kv}$）と SwiGLU（$112D$）の全線形層を \texttt{CSTLinear} で置換し、アルゴリズム1'（\texttt{orthonormal\_frame=True}・$K=0$・厳密 $\eta=\kappa\,\eta_D$・一致分離振幅減衰）で学習した。以下の全数値はローカルで SHA256 照合済みの \texttt{summary.json} に基づく。}
 
-\topic{End-to-end FP8 vs.\ BF16-IO parity (100M tokens, $D=512$).}{100M トークンでの FP8 対 BF16-IO 一致性（$D=512$）}
+\topic{1. Shared global LR optimum at $D{=}512,\ L{=}8$ (A100, $2.97\times$ reduction, 1.05M val tokens).}{1.~$D{=}512,\ L{=}8$ での共通大域最適学習率（A100・$2.97\times$ 圧縮・1.05M 検証トークン）}
+\bi{Sweeping the dense learning rate $\eta_D\in\{6,9,12,18,24\}\times 10^{-4}$ with external
+branch scale $s_8=0.25$ and exact $\eta=\kappa\,\eta_D$ ($c=1,K=0$) shows that Full Dense
+($27.3\text{M}$ BB) and $2.97\times$-compressed All-CST ($9.18\text{M}$ BB) share the
+\emph{exact same} global optimum at $\eta_{\rm ref}=1.8\times 10^{-3}$ (both turning upward
+at $2.4\times 10^{-3}$), recovering \textbf{76.8\%} of the Thin-to-Full gap with
+\textbf{0.00\%} collapsed atoms ($|a|<10^{-2}$) across all seven projection roles:}
+{外付け分岐係数 $s_8=0.25$・厳密 $\eta=\kappa\,\eta_D$（$c=1,K=0$）で $\eta_D\in\{6,9,12,18,24\}\times10^{-4}$ を掃引すると、Full Dense（$27.3\text{M}$ BB）と $2.97\times$ 圧縮の All-CST（$9.18\text{M}$ BB）は\emph{厳密に同じ}大域最適点 $\eta_{\rm ref}=1.8\times10^{-3}$ を共有し（$2.4\times10^{-3}$ で両者とも反転悪化）、全7ロールで崩壊 Atom（$|a|<10^{-2}$）\textbf{0.00\%} のまま同予算 Thin-Dense からのギャップの \textbf{76.8\%} を回復した。}
 \begin{center}
 \footnotesize\renewcommand{\arraystretch}{1.06}
-\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
-\bi{Model ($D{=}512,\ L{=}8$)}{モデル（$D{=}512,\ L{=}8$）} & \bi{BB params}{BB 変数} & \bi{Val CE}{検証 CE} & \bi{PPL}{PPL} & \bi{Tok/s}{速度} & \bi{Alloc}{確保} & \bi{Reserved}{予約}\\
+$\eta_D$ ($D{=}512,\ L{=}8$) & \bi{Full Dense}{全結合} & \bi{All-CST ($2.97\times$)}{全層 CST ($2.97\times$)} & \bi{Thin-Dense (eq.\ BB)}{同予算狭全結合} & \bi{CST $-$ Full}{対全結合} & \bi{CST $-$ Thin}{対狭全結合}\\
 \midrule
-Dense BF16 (AdamW) & 27.3M ($1.00\times$) & 4.2632 & 71.03 & 106.6k & 31.14\,GiB & 34.92\,GiB\\
-All-CST BF16-IO (\texttt{retain}) & 9.18M ($2.97\times$) & 4.5036 & 90.34 & 88.6k & 31.71\,GiB & 40.90\,GiB\\
-All-CST FP8 (\texttt{retain}) & 9.18M ($2.97\times$) & \textbf{4.5288} & 92.65 & \textbf{91.3k} & \textbf{30.56\,GiB} & \textbf{34.80\,GiB}\\
+$6.0\times 10^{-4}$ & 5.1415 & 5.1595 & 5.2740 & $+0.0180$ & $-0.1145$\\
+$9.0\times 10^{-4}$ & 4.9929 & 5.0355 & 5.0966 & $+0.0426$ & $-0.0611$\\
+$1.2\times 10^{-3}$ & 4.9034 & 4.9579 & 5.0376 & $+0.0545$ & $-0.0797$\\
+$\mathbf{1.8\times 10^{-3}}$ \bi{(optimum)}{(最適)} & \textbf{4.9028} & \textbf{4.9237} & \textbf{4.9929} & $\mathbf{+0.0209}$ & $\mathbf{-0.0692}$\\
+$2.4\times 10^{-3}$ & 4.9451 & 4.9588 & --- & $+0.0137$ & ---\\
 \bottomrule
 \end{tabular*}
 \end{center}
-\bi{Across 3,052 updates (100M tokens), stacked dynamic FP8 stays within
-$\mathbf{+0.0252}$\textbf{ nats/token} of BF16-IO, runs faster ($91.3\text{k}$ vs.\
-$88.6\text{k}$ tok/s), and uses less peak VRAM than Dense BF16 ($30.56/34.80$ vs.\
-$31.14/34.92\,\text{GiB}$). This initial pilot reused the old FFN two-point rule on
-Attention ($\eta_{\rm attn}=0.0235$), inflating Attention $W_{\rm rms}$ by $4\times$--$6\times$.}
-{3,052更新（100M トークン）にわたり積層 FP8 は BF16-IO 比 $\mathbf{+0.0252}$\textbf{ nats/token} に収まり、BF16-IO より高速（$91.3\text{k}$ 対 $88.6\text{k}$ tok/s）かつ Dense BF16 未満の VRAM（$30.56/34.80$ 対 $31.14/34.92\,\text{GiB}$）であった。なお初期パイロットでは旧 FFN 二点則を注意層へ流用（$\eta_{\rm attn}=0.0235$）し、注意層 $W_{\rm rms}$ が $4\times$--$6\times$ 過大膨張した。}
 
-\topic{Role-free density law, penalty U-curve and $D{=}1024$ GQA transfer (32.8M tokens).}{層種別なし密度則・ペナルティ U 曲線・$D{=}1024$ GQA 転用（32.8M トークン）}
-\bi{Replacing the legacy rule with Proposition 7's exact zero-free-parameter $\eta$
-(\texttt{lr\_rule=density}, scale $1.0\times$) eliminates all role constants. Sweeping only
-the universal penalty scale $\kappa/\kappa_0$ at $D=512$ reveals a clean U-curve peaking at
-$0.05\times$ ($\mathbf{5.2072}$, beating manually tuned \texttt{d5}'s $5.2258$), while
-$\kappa=0$ degrades ($5.2141$, $\max|a|=0.203$), confirming Proposition 5's non-zero
-regularizer. Scaling $\eta$ to $1.5\times$ worsens loss ($5.2380$), confirming
-Proposition 7's exact $1.0\times$ step size. Transferring identically to $D=1024$ GQA
-($5.85\times$ reduction, $\eta_{\rm Dense}=3\times10^{-4}$) reaches $\mathbf{5.1418}$ at
-$1.11\times$ Dense step time and $-3.98\,\text{GiB}$ reserved VRAM:}
-{旧規則を命題7の自由変数ゼロ式（\texttt{lr\_rule=density}、係数 $1.0\times$）へ置き換え、全層共通のペナルティ倍率 $\kappa/\kappa_0$ のみを掃引すると $0.05\times$ に明確な U 字極小（$\mathbf{5.2072}$、手動調整 \texttt{d5} の $5.2258$ を自動更新）が現れた。$\kappa=0$ では悪化（$5.2141$、$\max|a|=0.203$）し命題5の正則化の必要性を裏付け、$\eta$ の $1.5\times$ 化も悪化（$5.2380$）して命題7の係数 $1.0\times$ の厳密性を確認した。同一則を $D=1024$ GQA（$5.85\times$ 圧縮）へゼロ調整転用すると、Dense 比 $1.11\times$ 速度・$-3.98\,\text{GiB}$ 省メモリで $\mathbf{5.1418}$ へ到達した。}
+\topic{2. Depth double dissociation at $L{=}16$ and $L{=}32$ (A100, Theorem~6).}{2.~$L{=}16$・$L{=}32$ での深さ二重解離（A100・定理6の実証）}
+\bi{Holding $D=512$ fixed and doubling depth to $L=16$ with FP32 residual accumulation
+yields a decisive $2\times 2$ double dissociation between Depth-$\mu$P ($\alpha=0.5$,
+$\eta_D=1.2728\times 10^{-3}$) and CompleteP ($\alpha=1.0$, $\eta_D=1.8\times 10^{-3}$,
+zero retuning):}
+{$D=512$ 固定で深さを $L=16$ に倍増（FP32 残差累積）すると、Depth-$\mu$P（$\alpha=0.5$・$\eta_D=1.2728\times10^{-3}$）と CompleteP（$\alpha=1.0$・$\eta_D=1.8\times10^{-3}$・ノーチューン）の間で決定的な $2\times 2$ 二重解離が現れた。}
 \begin{center}
-\scriptsize\renewcommand{\arraystretch}{1.08}
-\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lllrrrrr@{}}
+\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
-$D$ & \bi{Configuration (FP8 \texttt{retain}, 1k steps)}{条件（FP8 \texttt{retain}・1k 更新）} & \bi{Rule / $\kappa/\kappa_0$}{規則 / $\kappa/\kappa_0$} & \bi{Ratio}{圧縮比} & \bi{Val CE}{検証 CE} & \bi{$\Delta$ Dense}{対全結合} & \bi{Tok/s}{速度} & \bi{Reserved}{予約}\\
+\bi{Depth rule ($D{=}512,\ L{=}16$)}{深さ則（$D{=}512,\ L{=}16$）} & \bi{All-CST (18.4M)}{全層 CST (18.4M)} & \bi{Full Dense (54.5M)}{全結合 (54.5M)} & \bi{CST $-$ Full}{対全結合} & \bi{Mean $|a|$}{平均 $|a|$}\\
 \midrule
-512 & Dense BF16 (fan-in control) & AdamW & $1.00\times$ & 5.1066 & $0.0000$ & 107.3k & 34.92\,GiB\\
-512 & All-CST (legacy FFN rule, \texttt{d1}) & legacy / $1.0$ & $2.97\times$ & 5.4226 & $+0.3160$ & 91.3k & 34.80\,GiB\\
-512 & All-CST (manual $\eta_{\rm attn}$, \texttt{d5}) & manual & $2.97\times$ & 5.2258 & $+0.1192$ & 91.6k & 34.80\,GiB\\
-512 & All-CST (Prop.\ 7, stiff $\kappa$) & Prop.\ 7 / $1.00$ & $2.97\times$ & 5.2748 & $+0.1682$ & 89.0k & 34.80\,GiB\\
-512 & All-CST (Prop.\ 7, $0.20\times\kappa$) & Prop.\ 7 / $0.20$ & $2.97\times$ & 5.2216 & $+0.1150$ & 88.8k & 34.80\,GiB\\
-512 & \textbf{All-CST (Prop.\ 7, $0.05\times\kappa$)} & \textbf{Prop.\ 7 / $0.05$} & $\mathbf{2.97\times}$ & \textbf{5.2072} & $\mathbf{+0.1006}$ & \textbf{89.0k} & \textbf{34.80\,GiB}\\
-512 & All-CST (Prop.\ 7, zero penalty) & Prop.\ 7 / $0.00$ & $2.97\times$ & 5.2141 & $+0.1075$ & 88.9k & 34.80\,GiB\\
+Depth-$\mu$P ($\alpha=0.5$) & 4.9588 (142.4) & \textbf{4.9478} (140.9) & $+0.0110$ & 0.1559\\
+\textbf{CompleteP ($\alpha=1.0$)} & \textbf{4.8746} (\textbf{130.9}) & 4.8982 (134.1) & $\mathbf{-0.0236}$ & \textbf{0.1989}\\
 \midrule
-1024 & Dense BF16 (GQA 16/8, 151.0M BB) & AdamW & $1.00\times$ & 4.9949 & $0.0000$ & 39.8k & 30.78\,GiB\\
-1024 & \textbf{All-CST (GQA 16/8, 25.8M BB)} & \textbf{Prop.\ 7 / $0.05$} & $\mathbf{5.85\times}$ & \textbf{5.1418} & $\mathbf{+0.1469}$ & \textbf{35.7k} & \textbf{26.80\,GiB}\\
+\bi{Gain ($\alpha{=}1.0 - 0.5$)}{利得（$\alpha{=}1.0 - 0.5$）} & $\mathbf{-0.0842}$ & $-0.0496$ & \bi{$1.70\times$ CST gain}{CST $1.70\times$} & $1.28\times$\\
 \bottomrule
 \end{tabular*}
 \end{center}
-\bi{The matched full-scratch 2B ($11.7\times$), 4B ($16.0\times$) and 8B ($23.2\times$)
-$O(D)$ vs.\ $O(D^2)$ FineWeb-Edu scaling ladder using this exact frozen rule
-(\texttt{Prop.\ 7}, $\kappa/\kappa_0=0.05$) is currently executing on RTX 6000 Ada.}
-{同一の固定則（命題7・$\kappa/\kappa_0=0.05$）による 2B（$11.7\times$）・4B（$16.0\times$）・8B（$23.2\times$）の $O(D)$ 対 $O(D^2)$ ゼロ学習スケーリング階段を現在 RTX 6000 Ada 上で実行中である。}
+\bi{Under Depth-$\mu$P, checkpoint autopsy confirms that median amplitudes $|a|$ and
+cumulative dictionary rotations $|\theta_o|,|\theta_i|$ shrink by $0.76$--$0.86\times$ across
+all seven roles—causing CST to trail Full Dense ($+0.0110$). Switching to CompleteP
+($\alpha=1.0$) restores full dictionary evolution ($\overline{|a|}=0.1989$ vs.\ $0.2028$ at
+$L=8$, $0.00\%$ tiny atoms), yields a $1.70\times$ larger gain for CST than Dense
+($-0.0842$ vs.\ $-0.0496$), and flips the sign so $2.97\times$-compressed All-CST
+\emph{outperforms} Full Dense by $\mathbf{-0.0236}$ nats/tok ($-3.13$ PPL). Scaling further
+to $L=32$ under CompleteP ($\alpha=1.0, s_{32}=0.0625$, zero retuning) preserves stability
+and amplitude scale ($\text{val CE}=4.9590$, $\overline{|a|}=0.1893$, $\max|a|=0.2753$).}
+{Depth-$\mu$P ではチェックポイント解剖により全7ロールの中央振幅 $|a|$ と累積辞書回転 $|\theta_o|,|\theta_i|$ が $0.76$--$0.86\times$ へ縮小し、CST が Full Dense に劣後する（$+0.0110$）。CompleteP（$\alpha=1.0$）へ切り替えると辞書進化が回復（$\overline{|a|}=0.1989$、$L=8$ の $0.2028$ とほぼ一致、崩壊 Atom $0.00\%$）して Dense の $1.70\times$ の改善（$-0.0842$ 対 $-0.0496$）を得、$2.97\times$ 圧縮の All-CST が Full Dense を $\mathbf{-0.0236}$ nats/tok（$-3.13$ PPL）上回る逆転勝ちへ転じた。さらに $L=32$（$s_{32}=0.0625$、ノーチューン）でも振幅尺度を保ったまま安定収束した（検証 CE $4.9590$、$\overline{|a|}=0.1893$、$\max|a|=0.2753$）。}
+
+\topic{3. Zero-shot CompleteP + $\mu$P transfer to $D{=}1024$ GQA ($5.85\times$) and 2B ($11.7\times$) on PRO 6000.}{3.~PRO 6000 上での $D{=}1024$ GQA（$5.85\times$）・2B（$11.7\times$）ゼロ調整転移}
+\bi{Transferring the single anchor $(\eta_{\rm ref}=1.8\times 10^{-3},\ \lambda_{\rm ref}=0.1)$
+with CompleteP ($\alpha=1.0$, FP32 residual) and Theorem~6's $\mu$P boundary scaling
+(\texttt{logits /= m\_w}, $\Theta(1)$ embedding/RMSNorm LR, independent hidden WD) to
+$D=1024,\ L=12$ GQA ($5.85\times$ BB compression, 524k val tokens, dynamic FP8
+\texttt{packed\_retain\_fp8}) restores strict monotonic width scaling (Full Dense beats
+Thin-Dense by $-0.0528$), preserves per-role amplitude and angle distributions within
+$1\%$--$3\%$ of A100 BF16 $D=512,\ L=16$, and lets $5.85\times$-compressed All-CST beat
+\emph{both} exact-budget Thin-Dense ($-0.0663$) and Full Dense ($-0.0135$, \textbf{125.6\%}
+recovery):}
+{単一基準（$\eta_{\rm ref}=1.8\times10^{-3},\ \lambda_{\rm ref}=0.1$）に CompleteP（$\alpha=1.0$・FP32 残差）と定理6の $\mu$P 境界層スケーリング（\texttt{logits /= m\_w}・埋め込み／RMSNorm $\Theta(1)$・隠れ層独立 WD）を組み合わせて $D=1024,\ L=12$ GQA（$5.85\times$ 圧縮・524k 検証トークン・動的 FP8 \texttt{packed\_retain\_fp8}）へゼロ調整転移すると、Full Dense が Thin-Dense を $-0.0528$ 上回る正常な単調スケーリングが成立しつつ、全7ロールの振幅・角度分布が A100 BF16 $D=512,\ L=16$ と $1\%$--$3\%$ 以内で一致し、$5.85\times$ 圧縮の All-CST が同予算 Thin-Dense（$-0.0663$）のみならず Full Dense すら $-0.0135$ 上回った（回復率 \textbf{125.6\%}）。}
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.08}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+\bi{Scale / Rule}{規模 / 規則} & \bi{Arm}{構成} & \bi{BB params}{BB 変数} & \bi{Val CE}{検証 CE} & \bi{PPL}{PPL} & \bi{vs.\ Full}{対全結合} & \bi{VRAM}{確保}\\
+\midrule
+$D{=}1024,\ L{=}12$ GQA & Full Dense (FP32) & 151.0M ($1.0\times$) & 4.7521 & 115.8 & $0.0000$ & 26.7\,GiB\\
+CompleteP+$\mu$P ($1.8\text{e-}3$) & \textbf{All-CST (FP8)} & \textbf{25.8M ($\mathbf{5.85\times}$)} & \textbf{4.7386} & \textbf{114.3} & $\mathbf{-0.0135}$ & \textbf{24.3\,GiB}\\
+ & Thin-Dense ($D{=}512$) & 26.0M ($5.82\times$) & 4.8049 & 122.1 & $+0.0528$ & 17.0\,GiB\\
+\midrule
+2B ($D{=}2048,\ L{=}28$) & Full Dense (cold LR) & 1,409M ($1.0\times$) & 4.9910 & 147.1 & $0.0000$ & 42.0\,GiB\\
+\bi{Pre-$\mu$P ($1.5\text{e-}4$)}{旧基準 ($1.5\text{e-}4$)} & \textbf{All-CST (FP8)} & \textbf{120.4M ($\mathbf{11.7\times}$)} & \textbf{5.0159} & \textbf{150.8} & $\mathbf{+0.0249}$ & \textbf{20.5\,GiB}\\
+ & Thin-BB ($5.1/7.7\text{e-}4$) & 120.4M ($11.7\times$) & 5.141 / 5.040 & 170.9 / 154.5 & $+.150 / +.049$ & 36.0\,GiB\\
+ & Thin-Tot ($1.54\times$ BB) & 185.8M ($7.59\times$) & 5.1064 & 165.1 & $+0.1154$ & 40.4\,GiB\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\bi{Already at 2B under the conservative pre-$\mu$P learning rate ($\eta_D=1.5\times 10^{-4}$),
+$11.70\times$-compressed All-CST FP8 matches Full 2B within $+0.0249$ nats/tok at \emph{half}
+peak VRAM ($20.5$ vs.\ $42.0\,\text{GiB}$, $11.6\text{k}$ vs.\ $12.4\text{k}$ tok/s),
+beating both exact-backbone Thin-Dense (even at $5.1\times$ higher LR: $5.0159$ vs.\
+$5.0401$) and total-parameter-matched Dense ($1.54\times$ larger backbone, $-0.0905$ CE).
+The unified CompleteP ($\alpha=1.0$) + $\mu$P boundary ladder spanning 2B ($11.70\times$),
+4B ($15.96\times$), and 8B ($23.20\times$) is currently running on RTX PRO 6000; earlier
+100M-token Ada runs also confirmed stacked FP8 tracks BF16-IO within $+0.0252$ nats/tok
+($4.5288$ vs.\ $4.5036$).}
+{保守的な旧学習率（$\eta_D=1.5\times10^{-4}$）の 2B でもすでに $11.70\times$ 圧縮の All-CST FP8 は Full 2B に対して VRAM 半減（$20.5$ 対 $42.0\,\text{GiB}$、$11.6\text{k}$ 対 $12.4\text{k}$ tok/s）のまま $+0.0249$ nats/tok 以内に迫り、高 LR の同 BB 予算 Thin-Dense（$5.0401$）および 1.54 倍大きい総変数一致 Dense（$5.1064$、$-0.0905$ 差）の双方を上回った。現在 RTX PRO 6000 上で統一 CompleteP（$\alpha=1.0$）＋ $\mu$P 境界層による 2B（$11.70\times$）・4B（$15.96\times$）・8B（$23.20\times$）本番ラダーを連続実行中である（なお 100M トークン Ada 検証でも積層 FP8 は BF16-IO 比 $+0.0252$ nats/tok に収まることを確認済み）。}

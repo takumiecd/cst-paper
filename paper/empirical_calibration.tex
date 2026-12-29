@@ -1,20 +1,18 @@
 \parttitle{Initial transfer and equal-parameter controls}{初期応答の転用と同パラメータ比較}\label{sec:empirical_cal}
-\bi{Sections~\ref{sec:width}, \ref{sec:scaling} and~\ref{sec:response} rest on testable
-assumptions: does $\operatorname{median}(u)$ scale as $D^{-1/2}$, does the two-point rule
-transfer across unseen widths and counts, and does retaining hidden width $4D$ beat a
-parameter-matched narrow dense FFN in trained language models? We summarize audited
-studies from \texttt{cst-research} on a three-block WikiText-103~\cite{wikitext} raw byte decoder
-(batch $24\times 64$, $H=4D$, zero weight decay, FP32, RTX 6000 Ada).}
-{第\ref{sec:width}・\ref{sec:scaling}・\ref{sec:response}節は検証可能な仮定に立つ。$\operatorname{median}(u)$ は $D^{-1/2}$ で減衰するか、二点校正則は未知の幅・Atom 数へ転用できるか、中間幅 $4D$ を保つことは同変数数の狭い全結合層を学習で上回るか。以下、\texttt{cst-research} で監査済みの3層 WikiText-103~\cite{wikitext} バイト復号器（バッチ $24\times 64$、$H=4D$、重み減衰なし、FP32、RTX 6000 Ada）の結果を整理する。}
+\bi{We also summarize earlier audited studies from \texttt{cst-research} on a three-block
+WikiText-103~\cite{wikitext} raw byte decoder (batch $24\times 64$, $H=4D$, zero weight
+decay, FP32, RTX 6000 Ada) validating Section~\ref{sec:width}'s wide-versus-narrow
+separation and initial gradient scaling across unseen widths and atom counts.}
+{また第\ref{sec:width}節の広幅対狭幅の分離と初回勾配スケーリングを検証した、\texttt{cst-research} 監査済みの初期3層 WikiText-103~\cite{wikitext} バイト復号器実験（バッチ $24\times 64$、$H=4D$、重み減衰なし、FP32、RTX 6000 Ada）の結果を整理する。}
 
 \topic{Checking the width exponent and two-point rule (\texttt{tp26}).}{幅指数と二点校正則の検証（\texttt{tp26}）}
 \bi{Across seven widths $D\in\{192,256,384,512,768,1024,1280\}$, counts $m\in\{4,28,112\}$
 and three fresh seeds (378 projections), log-log regression of $\operatorname{median}(u)$
 against $D$ yielded mean slopes of $\mathbf{-0.5046}$ (expansion, range $-0.534$ to $-0.469$)
-and $\mathbf{-0.5064}$ (contraction, range $-0.532$ to $-0.481$), directly supporting the
-$D^{-1/2}$ premise in~\eqref{eq:scale}. Freezing the two-point fit from $D_0=256$
+and $\mathbf{-0.5064}$ (contraction, range $-0.532$ to $-0.481$), confirming the $D^{-1/2}$
+gradient scaling law. Freezing the historical two-point coordinate-Adam fit from $D_0=256$
 ($m_1=14,m_2=112$) gives}
-{7種の幅 $D\in\{192,256,384,512,768,1024,1280\}$、$m\in\{4,28,112\}$、3シード（計378射影）の対数回帰で、$\operatorname{median}(u)$ の幅指数は拡大側 $\mathbf{-0.5046}$（範囲 $-0.534$～$-0.469$）、縮小側 $\mathbf{-0.5064}$（$-0.532$～$-0.481$）となり、式\eqref{eq:scale}の $D^{-1/2}$ の仮定と一致した。$D_0=256$（$m_1=14,m_2=112$）で固定した二点校正則は次式となる。}
+{7種の幅 $D\in\{192,256,384,512,768,1024,1280\}$、$m\in\{4,28,112\}$、3シード（計378射影）の対数回帰で、$\operatorname{median}(u)$ の幅指数は拡大側 $\mathbf{-0.5046}$（範囲 $-0.534$～$-0.469$）、縮小側 $\mathbf{-0.5064}$（$-0.532$～$-0.481$）となり、$D^{-1/2}$ の勾配スケーリングを確認した。$D_0=256$（$m_1=14,m_2=112$）で固定した旧二点校正則は次式となる。}
 \[
  \widehat H(m)^2 = 0.705617\,m + 0.017175\,m^2,\qquad
  \eta_{\rm Atom}=\frac{0.135711}{\widehat H(m)},\qquad
@@ -23,9 +21,9 @@ $D^{-1/2}$ premise in~\eqref{eq:scale}. Freezing the two-point fit from $D_0=256
 \bi{On 45 held-out finite GPU updates ($D\in\{320,640,896\}$, $m\in\{7,21,42,84,140\}$,
 three new seeds), actual FFN output RMS matched the paired Dense update within
 \textbf{2.17\% mean absolute error} (44/45 within 5\%, max 6.54\%, linearization error 0.65\%).
-In the group-energy decomposition of Section~\ref{sec:response}, the quadratic cross-group
+In the group-energy decomposition $H^2=mS+m(m-1)C$, the quadratic cross-group
 term $m(m-1)C$ accounted for $55.1\%$ of $H^2$ at $4D$ and $95.6\%$ at $112D$.}
-{未知の45条件（$D\in\{320,640,896\}$、$m\in\{7,21,42,84,140\}$、新3シード）の GPU 有限ステップでは、初回 FFN 出力変化の対全結合相対誤差は\textbf{平均 2.17\%}（44/45が5\%以内、最大 6.54\%、線形化誤差 0.65\%）であった。第\ref{sec:response}節の群分解では、二次項 $m(m-1)C$ が $4D$ で $55.1\%$、$112D$ で $95.6\%$ を占めた。}
+{未知の45条件（$D\in\{320,640,896\}$、$m\in\{7,21,42,84,140\}$、新3シード）の GPU 有限ステップでは、初回 FFN 出力変化の対全結合相対誤差は\textbf{平均 2.17\%}（44/45が5\%以内、最大 6.54\%、線形化誤差 0.65\%）であった。群エネルギー分解 $H^2=mS+m(m-1)C$ では、二次項 $m(m-1)C$ が $4D$ で $55.1\%$、$112D$ で $95.6\%$ を占めた。}
 
 \topic{Wide CST versus equal-parameter narrow Dense (\texttt{tf26}).}{広い CST と同パラメータ狭全結合の比較（\texttt{tf26}）}
 \bi{For each CST count $A=mD$ (width $4D$, $30mD$ FFN scalars across 6 matrices), we trained

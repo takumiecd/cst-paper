@@ -1,59 +1,115 @@
-\parttitle{One complete CSTAdam update}{CSTAdam の一回の更新手順}\label{sec:algorithm}
-\bi{We specify the first-moment variant with a common step size within an atom table,
-no weight decay and no second-moment transport. All vector operations on moments are elementwise. Start with $M_0=V_0=0$.
-Index the table's gradient-bearing steps by $t=1,2,\ldots$. A missing gradient skips
-the table. A zero gradient still advances the state.}
-{一つの Atom 表内では学習率を共通とし、重み減衰を使わず、一次モーメントだけを輸送する。モーメントの累積と補正は要素ごとに行う。
-$M_0=V_0=0$ から始め、表に勾配がある更新を $t=1,2,\ldots$ と数える。勾配が未設定なら表をスキップし、値がゼロの勾配なら状態を更新する。}
+\parttitle{Orthonormal tangent-frame CSTAdam}{正規直交接フレーム CSTAdam}\label{sec:algorithm}
+\bi{We formulate \emph{Orthonormal Tangent-Frame CSTAdam} (Algorithm~1'), which runs
+standard Adam inside each atom's $5$-dimensional orthonormal tangent frame
+$\mathcal{T}_r=\operatorname{span}(U_r(\xi_r))$, retracts onto the rank-one cone via exact
+Variable Projection~\cite{varpro}, and transports first moments by guard-free orthogonal
+projection. It has \emph{zero} ad-hoc penalty constants ($K=0$ canonical) and \emph{zero}
+amplitude-clipping thresholds.}
+{各 Atom の5次元正規直交接フレーム $\mathcal{T}_r=\operatorname{span}(U_r(\xi_r))$ 上で標準 Adam を実行し、厳密な Variable Projection~\cite{varpro} でランク1円錐へ戻し、保護閾値なしの直交射影で一次モーメントを輸送する\emph{正規直交接フレーム CSTAdam}（アルゴリズム1'）を定式化する。経験的ペナルティ定数（標準 $K=0$）も振幅クリップ閾値も一切持たない。}
 
-\strip{\textbf{\bi{Algorithm 1. CSTAdam for one table}{アルゴリズム1　単一の表に対する CSTAdam}}\par
+\strip{\textbf{\bi{Algorithm 1'. Orthonormal Tangent-Frame CSTAdam (one table)}{アルゴリズム1'　正規直交接フレーム CSTAdam（単一の表）}}\par
 \smallskip
-\bi{1. At $p_{t-1}$ evaluate $g_t=\nabla_p\ell_t$ and the diagonal $P$ in~\eqref{eq:metric}.}
-{1. $p_{t-1}$ で $g_t=\nabla_p\ell_t$ と式\eqref{eq:metric}の対角成分を並べた $P$ を求める。}\par
-\bi{2. Accumulate the moments and apply Adam's bias corrections~\cite{adam}.}
-{2. モーメントを更新し、Adam のバイアス補正 \cite{adam} を適用する。}
+\bi{Initialize $\tilde M_0=\tilde V_0=0\in\R^{A\times 5}$. For each atom $r\in\{1,\dots,A\}$ at step $t\ge 1$ with ambient weight gradient $G_W=\nabla_W\ell_t$:}
+{$\tilde M_0=\tilde V_0=0\in\R^{A\times 5}$ と初期化する。各更新 $t\ge 1$・各 Atom $r\in\{1,\dots,A\}$ に対し、重み空間勾配 $G_W=\nabla_W\ell_t$ から次を実行する。}\par
+\bi{1. \emph{Frame gradient.} Evaluate the extended frame gradient $\tilde g_{t,r}=U_r(\xi_{t-1,r})\T\operatorname{vec}(G_W)\in\R^5$ (for $a_{t-1,r}\ne0$, equivalently $S_r^{-1}g_{t,r}$).}
+{1.~\emph{フレーム勾配}：拡張フレーム勾配 $\tilde g_{t,r}=U_r(\xi_{t-1,r})\T\operatorname{vec}(G_W)\in\R^5$ を求める（$a_{t-1,r}\ne0$ では $S_r^{-1}g_{t,r}$ と一致）。}\par
+\bi{2. \emph{Frame Adam ($K=0$, current RMS).} Update moments and frame proposal $\tilde d_{t,r}=(\tilde d_{t,r,a},v_{t,r})$ elementwise:}
+{2.~\emph{フレーム Adam（$K=0$・現在 RMS）}：要素ごとにモーメントとフレーム提案 $\tilde d_{t,r}=(\tilde d_{t,r,a},v_{t,r})$ を求める。}
 \[
  \begin{aligned}
- B_t&=\beta_1 M_{t-1}+(1-\beta_1)g_t, & b_t&=B_t/(1-\beta_1^t),\\
- V_t&=\beta_2 V_{t-1}+(1-\beta_2)g_t^{\odot2}, & \widehat V_t&=V_t/(1-\beta_2^t).
+ \tilde B_{t,r}&=\beta_1\tilde M_{t-1,r}+(1-\beta_1)\tilde g_{t,r}, &
+ \tilde V_{t,r}&=\beta_2\tilde V_{t-1,r}+(1-\beta_2)\tilde g_{t,r}^{\odot 2},\\
+ \tilde d_{t,r}&=-\eta\,\frac{\tilde B_{t,r}/(1-\beta_1^t)}{\sqrt{\tilde V_{t,r}/(1-\beta_2^t)}+\epsilon}.
  \end{aligned}
 \]
-\bi{3. Select the RMS history, then solve the local problem.}
-{3. 分母に使う履歴を選び、局所問題を解く。}
-\[
- \begin{aligned}
- s&=\begin{cases}t-1& \lambda>0,\ t>1,\\t&\bi{\text{otherwise}}{\text{それ以外}},\end{cases}
- & R_t&=\diag\big(\sqrt{\widehat V_s}+\epsilon\big),\\
- d_t&=-\eta(R_t+\eta\lambda P)^{-1}b_t,
- &p_t&=p_{t-1}+d_t .
- \end{aligned}
-\]
-\bi{4. For each atom $r$, store $M_{t,r}=\widetilde T_r(p_t,p_{t-1})B_{t,r}$. Keep $V_t$ unchanged.}
-{4. 各 Atom $r$ で $M_{t,r}=\widetilde T_r(p_t,p_{t-1})B_{t,r}$ を保存する。$V_t$ はそのまま保持する。}}
+\bi{3. \emph{VarPro / $\mathrm{Gr}(1,N)$ conic retraction.} With decoupled weight decay $\lambda_{\rm wd}\ge 0$, set target $y_r=b_r u_0+U_{r,\xi}v_{t,r}$ where $b_r=(1-\eta_D\lambda_{\rm wd})a_{t-1,r}+\tilde d_{t,r,a}$, and update}
+{3.~\emph{VarPro / $\mathrm{Gr}(1,N)$ 円錐レトラクション}：分離重み減衰 $\lambda_{\rm wd}\ge0$ に対し $b_r=(1-\eta_D\lambda_{\rm wd})a_{t-1,r}+\tilde d_{t,r,a}$、目標 $y_r=b_r u_0+U_{r,\xi}v_{t,r}$ として次で更新する。}
+\begin{equation}
+ a_{t,r}=b_r,\qquad
+ w_{t,r}=\frac{b_r}{b_r^2+\|v_{t,r}\|_2^2}\,v_{t,r}\quad(0/0:=0),\qquad
+ \xi_{t,r}=\xi_{t-1,r}+Q_r(\xi_{t-1,r})^{-1/2}w_{t,r}.
+ \label{eq:varpro_step}
+\end{equation}
+\bi{4. \emph{Guard-free contractive transport.} Transport first moments in $O(1)$ per atom and keep second moments in place:}
+{4.~\emph{保護なし縮小輸送}：一次モーメントを Atom あたり $O(1)$ で輸送し、二次モーメントはその場に保持する。}
+\begin{equation}
+ \tilde M_{t,r}=\big(U_r(\xi_{t,r})\T U_r(\xi_{t-1,r})\big)\tilde B_{t,r},\qquad
+ \tilde V_{t,r}\leftarrow \tilde V_{t,r}.
+ \label{eq:frame_transport}
+\end{equation}}
 
-\topic{Order matters.}{更新順序}
-\bi{The current step uses $B_t$ before transport. Only the next step reads $M_t$.
-For $\lambda>0$ and $t>1$ retain the previous corrected RMS before overwriting the
-second moment. Setting $\lambda=0$ switches to the current RMS. Disabling transport
-as well recovers Adam. Hence a change from positive $\lambda$ to zero alters two
-parts of the update. To isolate the penalty, hold the RMS index fixed in both arms.}
-{今回の変位には輸送前の $B_t$ を使い、$M_t$ は次の更新から読む。$\lambda>0$ かつ $t>1$ なら二次モーメントを上書きする前に直前の補正済み二乗平均平方根を保持する。
-$\lambda=0$ では今回の値に切り替わり、さらに輸送を無効にすると Adam に戻る。
-従って $\lambda$ を正からゼロにすると二つの要素が変わる。正則化だけを比較するには両条件で分母の時点を揃える。}
-
-\topic{Guarded transport.}{小振幅での保護}
-\bi{In~\eqref{eq:lift} factor the old and new amplitudes $a,a'$ out of the four geometric
-columns. The geometry-to-geometry block contains $a'/a$, and the geometry-to-amplitude
-block contains $1/a$. For $\rho=\sqrt{n_o/(3A)}$ replace these factors by}
-{式\eqref{eq:lift}で位置と角度の4列から更新前後の振幅 $a,a'$ を括り出す。
-旧位置・角度から新位置・角度への係数は $a'/a$、新振幅への係数は $1/a$ を含む。
-$\rho=\sqrt{n_o/(3A)}$ とし、二つを次で置き換える。}
-\[
- \begin{cases}\operatorname{clip}(a'/a,-2,2)&|a|>10^{-4}\rho,\\0&\bi{\text{otherwise}}{\text{それ以外}},\end{cases}
+\strip{\textbf{\bi{Proposition 5. Frozen-coefficient Variable Projection equals $\mathrm{Gr}(1,N)$ tangent projection.}{命題5　固定係数 Variable Projection と $\mathrm{Gr}(1,N)$ 接空間射影の一致}}\quad
+\bi{For any nonzero target $y=b M(\xi)+U_\xi v\in\mathcal{T}_r$, define the normalized
+Variable Projection~\cite{varpro} energy over the unit-norm rank-one submanifold
+$\mathcal{M}=\{M(\zeta)\}$:}
+{任意の非ゼロ目標 $y=b M(\xi)+U_\xi v\in\mathcal{T}_r$ に対し、単位ノルム・ランク1多様体 $\mathcal{M}=\{M(\zeta)\}$ 上の正規化 Variable Projection~\cite{varpro} エネルギーを次で定める。}
+\begin{equation}
+ \mathcal{E}_y(\zeta)
+ :=\frac{\min_{c\in\R}\|y-c M(\zeta)\|_F^2}{2\|y\|_F^2}
+ =\frac{1}{2}\!\left(1-\frac{\langle y,M(\zeta)\rangle_F^2}{\|y\|_F^2}\right)
+ =\frac{1}{4}\big\|P(\hat y)-P(M(\zeta))\big\|_F^2,
+ \label{eq:varpro_gr1}
+\end{equation}
+\bi{where $\hat y=y/\|y\|_F$ and $P(u)=uu\T$ is the rank-one Grassmannian projector on
+$\mathrm{Gr}(1,N)$. At $\zeta=\xi$, the optimal amplitude is $c^*(\xi)=b$ and the negative
+orthonormal-frame gradient is exact:}
+{ここで $\hat y=y/\|y\|_F$、$P(u)=uu\T$ はグラスマン多様体 $\mathrm{Gr}(1,N)$ 上のランク1射影作用素である。$\zeta=\xi$ での最適振幅は $c^*(\xi)=b$、負の正規直交フレーム勾配は厳密に次式となる。}
+\begin{equation}
+ w=-\operatorname{grad}_{\rm frame}\mathcal{E}_y(\xi)=\frac{b}{b^2+\|v\|_2^2}\,v,
  \qquad
- \begin{cases}1/a&|a|>10^{-2}\rho,\\0&\bi{\text{otherwise}}{\text{それ以外}}.\end{cases}
-\]
-\bi{The amplitude column keeps its original factors $1,a'$. This defines $\widetilde T$
-also at $a=0$. We use $\beta_1=0.9,\ \beta_2=0.999,\ \epsilon=10^{-8}$ as defaults.}
-{旧振幅に対応する列の係数 $1,a'$ は保つ。これにより $a=0$ でも $\widetilde T$ が定まる。
-既定値は $\beta_1=0.9,\ \beta_2=0.999,\ \epsilon=10^{-8}$ である。}
+ \|w\|_2=\frac{1}{2}\sin(2\phi)\le\frac{1}{2},
+ \label{eq:varpro_grad}
+\end{equation}
+\bi{where $\phi=\arctan(\|v\|_2/|b|)\in[0,\pi/2]$. As $\phi\to 0$, $w=v/b+O(\phi^3)$
+matches the exact linearized inverse $S_\xi^{-1}v$ with unit coefficient, and for a finite
+step of relative size $\delta=\eta/|a|$ the realized first-order work ratio satisfies
+$R_{\rm finite}=1-O(\delta^2)$.}
+{ここで $\phi=\arctan(\|v\|_2/|b|)\in[0,\pi/2]$ である。$\phi\to0$ では $w=v/b+O(\phi^3)$ となり係数1で厳密線形化逆写像 $S_\xi^{-1}v$ に一致し、相対歩幅 $\delta=\eta/|a|$ の有限更新における一次仕事率比は $R_{\rm finite}=1-O(\delta^2)$ を満たす。}}
+
+\topic{Proof.}{証明}
+\bi{Because $\|M(\zeta)\|_F=1$, $\arg\min_c\|y-cM(\zeta)\|_F^2=\langle y,M(\zeta)\rangle_F$,
+giving the middle equality of~\eqref{eq:varpro_gr1}. Expanding
+$\|P(\hat y)-P(M)\|_F^2=2(1-\langle\hat y,M\rangle_F^2)$ yields the Grassmannian
+chordal distance. At $\zeta=\xi$, $\langle y,M(\xi)\rangle_F=b$, $\|y\|_F^2=b^2+\|v\|_2^2$,
+and by Lemma~1 the frame derivative of $\langle y,M(\zeta)\rangle_F$ is $U_\xi\T y=v$.
+Differentiating~\eqref{eq:varpro_gr1} produces
+$-\operatorname{grad}_{\rm frame}\mathcal{E}_y(\xi)=\frac{\langle y,M(\xi)\rangle_F}{\|y\|_F^2}v=\frac{b}{b^2+\|v\|_2^2}v$.
+Substituting $|b|=\|y\|_F\cos\phi$ and $\|v\|_2=\|y\|_F\sin\phi$ gives
+$\|w\|_2=\cos\phi\sin\phi=\tfrac12\sin(2\phi)\le\tfrac12$. Expanding at small $\phi$ gives
+$b/(b^2+\|v\|_2^2)=b^{-1}(1-\tan^2\phi+O(\phi^4))$, so the unit step factor in~\eqref{eq:varpro_step}
+is uniquely forced by exact small-step Newton consistency, and even parity of $\cos\phi$
+eliminates $O(\delta)$ work loss, leaving $R_{\rm finite}=1-O(\delta^2)$.}
+{$\|M(\zeta)\|_F=1$ より最適係数は $\langle y,M(\zeta)\rangle_F$ であり、式\eqref{eq:varpro_gr1}中辺を得る。また $\|P(\hat y)-P(M)\|_F^2=2(1-\langle\hat y,M\rangle_F^2)$ から $\mathrm{Gr}(1,N)$ の弦距離に一致する。$\zeta=\xi$ で $\langle y,M(\xi)\rangle_F=b$、$\|y\|_F^2=b^2+\|v\|_2^2$、補題1よりフレーム微分は $U_\xi\T y=v$ なので、式\eqref{eq:varpro_gr1}を微分すれば式\eqref{eq:varpro_grad}を得る。$|b|=\|y\|_F\cos\phi,\ \|v\|_2=\|y\|_F\sin\phi$ を代入すると $\|w\|_2=\tfrac12\sin(2\phi)\le\tfrac12$。小角展開 $b/(b^2+\|v\|_2^2)=b^{-1}(1-O(\phi^2))$ から係数1が小歩幅ニュートン整合性により一意に定まり、偶対称性から $O(\delta)$ 損失が消えて $R_{\rm finite}=1-O(\delta^2)$ が従う。}
+
+\strip{\textbf{\bi{Proposition 6. Contractive guard-free transport and scale equivariance.}{命題6　保護なし縮小輸送とスケール同変性}}\quad
+\bi{(i)~\emph{Contractive transport.} For any $\xi_-,\xi_+$ and any $\tilde m\in\R^5$,
+$Q=U_r(\xi_+)\T U_r(\xi_-)$ satisfies $\|Q\|_{\op}\le 1$ and
+$\|\tilde m\|_2^2-\|Q\tilde m\|_2^2=\|(I-\Pi_+)U_r(\xi_-)\tilde m\|_2^2\ge 0$ globally—with
+no division by $a_r$, no thresholds, and $O(1)$ closed-form axis overlaps.
+(ii)~\emph{Isotropy-preserving second moment.} Keeping $\tilde V_+=\tilde V_-$ is exact
+under the rank-one isotropy of Lemma~2.
+(iii)~\emph{Folded/external scale equivariance.} For any constant scalar branch factor $s>0$,
+the external model $y_{\rm ext}=s\,W(a,\xi)x$ and amplitude-folded model
+$y_{\rm fold}=W(sa,\xi)x$ generate identical step-for-step weight trajectories
+$sW(a_t,\xi_t)\equiv W(a_t^{\rm fold},\xi_t^{\rm fold})$ under Algorithm~1' if and only if
+$(\eta_{\rm fold},\epsilon_{\rm fold})=(s\eta_{\rm ext},\epsilon_{\rm ext}/s)$ (and matching
+decoupled weight decay $\eta_D\lambda_{\rm wd}$). Raw coordinate Adam violates this
+equivariance on step~1.}
+{(i)~\emph{縮小輸送}：任意の $\xi_-,\xi_+$ と $\tilde m\in\R^5$ に対し $Q=U_r(\xi_+)\T U_r(\xi_-)$ は $\|Q\|_{\op}\le1$ および $\|\tilde m\|_2^2-\|Q\tilde m\|_2^2=\|(I-\Pi_+)U_r(\xi_-)\tilde m\|_2^2\ge0$ を $a_r$ による除算や閾値なしで満たし、閉形式の軸内積で Atom あたり $O(1)$ で計算できる。
+(ii)~\emph{等方保存二次モーメント}：$\tilde V_+=\tilde V_-$ の保持は補題2の等方性の下で厳密に同変である。
+(iii)~\emph{折畳み／外付けスケール同変性}：任意の正定数分岐係数 $s>0$ に対し、外付けモデル $y_{\rm ext}=s\,W(a,\xi)x$ と振幅折畳みモデル $y_{\rm fold}=W(sa,\xi)x$ は、$(\eta_{\rm fold},\epsilon_{\rm fold})=(s\eta_{\rm ext},\epsilon_{\rm ext}/s)$（および共通の分離重み減衰 $\eta_D\lambda_{\rm wd}$）のときかつそのときに限りアルゴリズム1'の下で全ステップ厳密一致 $sW(a_t,\xi_t)\equiv W(a_t^{\rm fold},\xi_t^{\rm fold})$ を満たす。生座標 Adam は第1歩目でこの同変性を破る。}}
+
+\topic{Proof and implementation note.}{証明と実装上の注記}
+\bi{Part~(i) follows directly from $U_\pm\T U_\pm=I_5$, since $Q\T Q=U_-\T\Pi_+ U_-\preceq I_5$.
+For~(iii), $G_{W,\rm ext}=sG_{W,\rm fold}$ gives $\tilde g_{\rm ext}=s\tilde g_{\rm fold}$
+and therefore $\tilde B_{\rm ext}=s\tilde B_{\rm fold}$, $\sqrt{\tilde V_{\rm ext}}=s\sqrt{\tilde V_{\rm fold}}$.
+With $\epsilon_{\rm fold}=\epsilon_{\rm ext}/s$ and $\eta_{\rm fold}=s\eta_{\rm ext}$, the
+frame proposals satisfy $\tilde d_{\rm fold}=s\tilde d_{\rm ext}$, so
+$(b_{\rm fold},v_{\rm fold})=s(b_{\rm ext},v_{\rm ext})$. Because~\eqref{eq:varpro_step}
+is homogeneous of degree~$0$ in $(b,v)$, $w_{\rm fold}=w_{\rm ext}$, preserving
+$\xi_t^{\rm fold}=\xi_t^{\rm ext}$ and $a_t^{\rm fold}=sa_t^{\rm ext}$ by induction.
+By contrast, coordinate Adam moves $\xi$ by $-\eta\operatorname{sign}(g_\xi)$, which scales
+by $s$ under $\eta_{\rm fold}=s\eta_{\rm ext}$ and breaks trajectory invariance immediately.
+In numerical implementation, normalizing $(b,v)$ by $\max(|b|,\|v\|_\infty)$ before~\eqref{eq:varpro_step} prevents underflow at any scale $s$ with zero denominator bias.}
+{(i) は $U_\pm\T U_\pm=I_5$ より $Q\T Q=U_-\T\Pi_+ U_-\preceq I_5$ から直ちに従う。
+(iii) では $G_{W,\rm ext}=sG_{W,\rm fold}$ より $\tilde g_{\rm ext}=s\tilde g_{\rm fold}$、従って $\tilde B_{\rm ext}=s\tilde B_{\rm fold},\ \sqrt{\tilde V_{\rm ext}}=s\sqrt{\tilde V_{\rm fold}}$。$\epsilon_{\rm fold}=\epsilon_{\rm ext}/s,\ \eta_{\rm fold}=s\eta_{\rm ext}$ で $\tilde d_{\rm fold}=s\tilde d_{\rm ext}$ となり $(b_{\rm fold},v_{\rm fold})=s(b_{\rm ext},v_{\rm ext})$。式\eqref{eq:varpro_step}の $w$ は $(b,v)$ に関し0次同次なので $w_{\rm fold}=w_{\rm ext}$ となり、帰納法により全ステップで $\xi_t^{\rm fold}=\xi_t^{\rm ext},\ a_t^{\rm fold}=sa_t^{\rm ext}$ が保たれる。一方、生座標 Adam の幾何更新 $-\eta\operatorname{sign}(g_\xi)$ は $s$ 倍に変わり初回で破綻する。実装では式\eqref{eq:varpro_step}を $\max(|b|,\|v\|_\infty)$ で正規化評価することで分母バイアスなしに任意スケール $s$ のアンダーフローを防ぎ、旧座標版ペナルティ（$K>0$）と閾値保護を不要とした。}

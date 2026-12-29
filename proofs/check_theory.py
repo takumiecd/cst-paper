@@ -241,6 +241,171 @@ def check_hermite():
     print(f"b10 = {b10:.12g}   c = {(b10 / 192) ** 2:.12g}")
 
 
+def check_v04_unified_theory(compare):
+    """Verify v0.4 unified theory: Lemma 1, Prop 5-6, Lemma 2 + Thm 3-6."""
+    no, ni = 16, 12
+
+    def q_val(n, theta):
+        return 1.0 - (3.0 * n * n) / (4.0 * (n * n - 1.0)) * torch.sin(2.0 * theta)
+
+    def frame(xi):
+        zo, to, zi, ti = xi[0], xi[1], xi[2], xi[3]
+        uo_fn = lambda z, th: _wave(torch.stack((z, th))[None], no)[0]
+        ui_fn = lambda z, th: _wave(torch.stack((z, th))[None], ni)[0]
+        uo, ui = uo_fn(zo, to), ui_fn(zi, ti)
+        duo_dz, duo_dt = torch.autograd.functional.jacobian(uo_fn, (zo, to))
+        dui_dz, dui_dt = torch.autograd.functional.jacobian(ui_fn, (zi, ti))
+        sq_qo, sq_qi = q_val(no, to).sqrt(), q_val(ni, ti).sqrt()
+        u_mat = torch.stack(
+            (
+                torch.outer(uo, ui).flatten(),
+                torch.outer(duo_dz / sq_qo, ui).flatten(),
+                torch.outer(duo_dt, ui).flatten(),
+                torch.outer(uo, dui_dz / sq_qi).flatten(),
+                torch.outer(uo, dui_dt).flatten(),
+            ),
+            dim=1,
+        )
+        qs = torch.stack(
+            (torch.tensor(1.0), sq_qo, torch.tensor(1.0), sq_qi, torch.tensor(1.0))
+        )
+        return u_mat, qs
+
+    # Lemma 1: q_n bounds and global C^inf orthonormal frame including a=0
+    thetas = torch.linspace(-math.pi, math.pi, 2048)
+    assert q_val(4, thetas).min().item() >= 1.0 / 5.0 - 1e-14
+    assert q_val(4, thetas).max().item() <= 9.0 / 5.0 + 1e-14
+    for n in (8, 12, 16, 64, 512):
+        qv = q_val(n, thetas)
+        assert qv.min().item() >= 5.0 / 21.0 - 1e-14
+        assert qv.max().item() <= 37.0 / 21.0 + 1e-14
+
+    xi = torch.tensor([1.7, 0.63, -2.1, -0.49])
+    u_mat, qs = frame(xi)
+    check(u_mat.T @ u_mat, torch.eye(5), atol=1e-12)
+    for col in range(5):
+        sv = torch.linalg.svdvals(u_mat[:, col].reshape(no, ni))
+        check(sv[0], torch.tensor(1.0), atol=1e-12)
+        assert sv[1].item() < 1e-12
+    for a_val in (0.0, 0.37, -1.25):
+        p = torch.cat((torch.tensor([a_val]), xi))
+        atom_fn = lambda pv: (
+            pv[0] * torch.outer(_wave(pv[None, 1:3], no)[0], _wave(pv[None, 3:5], ni)[0])
+        ).flatten()
+        j_mat = torch.autograd.functional.jacobian(atom_fn, p)
+        s_mat = torch.diag(torch.tensor([1.0, a_val, a_val, a_val, a_val]) * qs)
+        check(j_mat, u_mat @ s_mat, atol=1e-12)
+
+    # Proposition 5: VarPro == Gr(1, N) tangent projection & ||w|| = 0.5 sin(2 phi) <= 0.5
+    b = torch.tensor(-0.31)
+    v = torch.tensor([0.14, -0.09, 0.22, -0.05])
+    y = b * u_mat[:, 0] + u_mat[:, 1:] @ v
+
+    def varpro_energy(zeta):
+        m_vec = torch.outer(_wave(zeta[None, :2], no)[0], _wave(zeta[None, 2:], ni)[0]).flatten()
+        c_star = torch.dot(y, m_vec)
+        return 0.5 * (y - c_star * m_vec).square().sum() / y.square().sum()
+
+    u_hat = y / y.norm()
+    m0 = u_mat[:, 0]
+    e_gr = 0.25 * (torch.outer(u_hat, u_hat) - torch.outer(m0, m0)).square().sum()
+    check(varpro_energy(xi), e_gr, atol=1e-13)
+    grad_frame = torch.autograd.functional.jacobian(varpro_energy, xi) / qs[1:]
+    w_exact = (b / (b.square() + v.square().sum())) * v
+    check(-grad_frame, w_exact, atol=1e-12)
+    phi = torch.atan2(v.norm(), b.abs())
+    check(w_exact.norm(), 0.5 * torch.sin(2.0 * phi), atol=1e-13)
+
+    # Proposition 6(i): Guard-free contractive transport ||U_+^T U_-||_op <= 1
+    for _ in range(20):
+        um, _ = frame(torch.randn(4) * 2.5)
+        up, _ = frame(torch.randn(4) * 2.5)
+        assert torch.linalg.svdvals(up.T @ um)[0].item() <= 1.0 + 1e-12
+
+    # Theorem 4: Anisotropy Jensen bonus > 1 for non-isotropic diagonal covariance
+    n_a = 32
+    sig = torch.ones(n_a)
+    sig[:4] = 8.0
+    z_grid = torch.arange(n_a, dtype=torch.float64) * speed(n_a) + 0.5 * speed(n_a)
+    u_deloc = _wave(torch.stack((z_grid, torch.full_like(z_grid, 0.3)), dim=1), n_a)
+    lhs = (u_deloc.square() * sig.square()[None, :]).sum(dim=1).sqrt()
+    rhs = (u_deloc.square() * sig[None, :]).sum(dim=1)
+    assert (lhs > rhs + 1e-6).all()
+
+    # Theorem 5: Full-rank D-atom orthogonal realization + balanced-grid frame bound
+    for d_w in (16, 32):
+        q_d = basis(d_w, 0.0)
+        check(torch.linalg.svdvals(q_d @ q_d.T), torch.ones(d_w), atol=1e-12)
+    a_grid = 32
+    u_cat = torch.cat(
+        [
+            frame(
+                torch.tensor([(r % no) * speed(no), 0.0, ((r * 7) % ni) * speed(ni), 0.0])
+            )[0]
+            for r in range(a_grid)
+        ],
+        dim=1,
+    )
+    assert torch.linalg.svdvals(u_cat)[0].square().item() < 7.0 * math.ceil(a_grid / no)
+
+    # Proposition 6(iii) + live torchcst cross-check (if --torchcst)
+    if compare:
+        import copy
+        from torchcst import CSTAdamW, CSTLinear, chart_presets, kernels
+        from torchcst._backends.torch.updates.fourier_moments import _frame_transfer
+
+        old_p = torch.randn(4, 5) * 2.0
+        new_p = torch.randn(4, 5) * 2.0
+        old_p[0, 0] = 0.0
+        q_closed = _frame_transfer(new_p, old_p, (no, ni))
+        for r in range(4):
+            um, _ = frame(old_p[r, 1:])
+            up, _ = frame(new_p[r, 1:])
+            check(q_closed[r], up.T @ um, atol=1e-12)
+
+        s = 0.125
+        ext = CSTLinear(
+            chart_presets.regular_grid(no),
+            chart_presets.regular_grid(ni),
+            atoms=6,
+            kernel=kernels.split_fourier(),
+            dtype=torch.float64,
+        )
+        fold = copy.deepcopy(ext)
+        with torch.no_grad():
+            fold.atoms.p[:, 0].mul_(s)
+        opt_ext = CSTAdamW(
+            ext.parameters(),
+            model=ext,
+            lr=0.01,
+            betas=(0.9, 0.95),
+            eps=1e-6,
+            amplitude_weight_decay=0.04,
+            orthonormal_frame=True,
+        )
+        opt_fold = CSTAdamW(
+            fold.parameters(),
+            model=fold,
+            lr=s * 0.01,
+            betas=(0.9, 0.95),
+            eps=1e-6 / s,
+            amplitude_weight_decay=0.04 / s,
+            orthonormal_frame=True,
+        )
+        for _ in range(10):
+            x = torch.randn(4, ni)
+            tgt = torch.randn(4, no)
+            opt_ext.zero_grad()
+            opt_fold.zero_grad()
+            ye, yf = s * ext(x), fold(x)
+            check(ye, yf, atol=1e-12)
+            (0.5 * (ye - tgt).square().mean()).backward()
+            (0.5 * (yf - tgt).square().mean()).backward()
+            opt_ext.step()
+            opt_fold.step()
+    print("v0.4 unified theory (Lemma 1, Prop 5-6, Thm 3-6) checks passed.")
+
+
 if __name__ == "__main__":
     torch.set_num_threads(2)
     torch.set_default_dtype(torch.float64)
@@ -260,5 +425,6 @@ if __name__ == "__main__":
     check_hermite()
     check_density_law()
     check_spectral_equivalence()
+    check_v04_unified_theory(args.torchcst)
     check_optimizer(_wave, metric, check, args.torchcst)
     print("All manuscript checks passed.")

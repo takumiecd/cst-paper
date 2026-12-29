@@ -5,49 +5,52 @@ and Monarch~\cite{monarch} factorizes dense maps into products of two block-diag
 matrices with $O(D^{3/2})$ parameters. DCLS~\cite{dcls} learns continuous convolution tap
 positions via interpolation. Split Fourier instead places $A=mD$ independent atoms in a
 continuous frequency-position space, achieving strict $O(D)$ parameter scaling with full
-width $4D$. Low-rank methods such as LoRA~\cite{lora} constrain updates to a low-rank
-subspace, while GaLore~\cite{galore} projects optimizer states into low-rank gradients
-while still storing $O(D^2)$ dense weights; CST stores $O(D)$ atoms directly while
-retaining high effective rank. The fixed shifts of Theorem 1 and the interleaved grids of
-Theorem 2 are zero-angle subfamilies; isolating the learning contribution of spectral
-angles remains an open controlled test.}
-{ACDC~\cite{acdc} は学習対角行列と固定余弦変換を交互に重ね、Monarch~\cite{monarch} は二つのブロック対角行列の積で $O(D^{3/2})$ 変数の構造化行列を構成する。DCLS~\cite{dcls} は補間により畳み込みタップの連続位置を学習する。Split Fourier は連続的な位置・周波数空間に $A=mD$ 個の独立 Atom を配置し、中間幅 $4D$ を保ったまま厳密な $O(D)$ 変数則を実現する。LoRA~\cite{lora} は更新を低ランク部分空間に制限し、GaLore~\cite{galore} は勾配射影で最適化器メモリを削るが $O(D^2)$ の重み自体は保持する。これに対し CST は $O(D)$ の Atom を直接保持しつつ高い実効階数を保つ。定理1・2は角度ゼロの部分族であり、学習におけるスペクトル角の単独寄与は今後の対照課題である。}
+width $4D$ and full-rank orthogonal realization already at $A=D$ (Theorem~5). Low-rank
+methods such as LoRA~\cite{lora} constrain updates to a low-rank subspace, while
+GaLore~\cite{galore} projects optimizer states into low-rank gradients while still storing
+$O(D^2)$ dense weights; CST stores $O(D)$ atoms directly while retaining full rank.}
+{ACDC~\cite{acdc} は学習対角行列と固定余弦変換を交互に重ね、Monarch~\cite{monarch} は二つのブロック対角行列の積で $O(D^{3/2})$ 変数の構造化行列を構成する。DCLS~\cite{dcls} は補間により畳み込みタップの連続位置を学習する。Split Fourier は連続的な位置・周波数空間に $A=mD$ 個の独立 Atom を配置し、中間幅 $4D$ と $A=D$ からのフルランク直交実現（定理5）を保ったまま厳密な $O(D)$ 変数則を達成する。LoRA~\cite{lora} は低ランク部分空間へ更新を制限し、GaLore~\cite{galore} は最適化器状態のみ低ランク射影して $O(D^2)$ の重み本体を保持する。これに対し CST は $O(D)$ の Atom を直接保持しつつフルランクを保つ。}
 
-\topic{Expressive separation and hyperparameter transfer.}{表現分離とハイパーパラメータ転用}
-\bi{The Gaussian Hermite expansion of Theorem 2 follows Ge, Lee and Ma~\cite{ge}; the
-spectrum in Section~\ref{sec:spectrum} arises from uniformly interleaved centers. The
-result is a single-layer witness whose nonlinear constant is $7.75\times 10^{-10}$, and
-residual skips, normalization and depth all alter finite-width behavior. For training
-transfer, $\mu$P~\cite{mup} achieves width invariance by scaling dense learning rates as
-$\eta_{\rm Dense}\propto D^{-1}$. Proposition 7 composes $\mu$P with layer-local atom
-density $\rho=A/(n_on_i)$ so both width $D$ and architecture-specific role constants cancel
-simultaneously.}
-{定理2のガウス・エルミート展開は Ge・Lee・Ma~\cite{ge} に依拠し、第\ref{sec:spectrum}節のスペクトルは等間隔交互配置から生じる。結果は一隠れ層の構成例（非線形定数 $7.75\times 10^{-10}$）であり、残差経路・正規化・深さは有限幅の挙動を変える。学習転用では $\mu$P~\cite{mup} が $\eta_{\rm Dense}\propto D^{-1}$ で幅不変性を与えるのに対し、命題7はこれに層局所密度 $\rho=A/(n_on_i)$ を結合し、幅 $D$ と層種別定数を同時に相殺する。}
+\topic{Hyperparameter transfer across width and depth.}{幅と深さを跨ぐハイパーパラメータ転移}
+\bi{The Gaussian Hermite expansion of Theorem~2 follows Ge, Lee and Ma~\cite{ge}; the
+spectrum in Section~\ref{sec:spectrum} arises from uniformly interleaved centers. For
+training transfer, $\mu$P~\cite{mup} stabilizes width via $\eta_D\propto D^{-1}$ and
+Depth-$\mu$P~\cite{depthmup} scales residual branches by $L^{-1/2}$, whereas
+CompleteP~\cite{completep} restores non-lazy deep feature learning at $\alpha=1$.
+Theorem~3 composes $\mu$P with rank-one orbit invariance into the single-line rule
+$\eta=\kappa\,\eta_D$, Theorem~4 identifies the anisotropy Jensen bonus of delocalized
+Fourier frames, and Theorem~6 proves that $\alpha=1$ (CompleteP) is uniquely required to
+prevent $L^{-1/2}$ dictionary freezing in deep CST stacks.}
+{定理2のガウス・エルミート展開は Ge・Lee・Ma~\cite{ge} に依拠し、第\ref{sec:spectrum}節のスペクトルは等間隔交互配置から生じる。学習転移では $\mu$P~\cite{mup} が $\eta_D\propto D^{-1}$ で幅を安定化し Depth-$\mu$P~\cite{depthmup} が $L^{-1/2}$ を導入した一方、CompleteP~\cite{completep} は $\alpha=1$ で非怠惰な深い特徴学習を回復する。定理3は $\mu$P とランク1軌道不変性を1行の $\eta=\kappa\,\eta_D$ に統合し、定理4は非局在フーリエフレームの異方性イェンセン・ボーナスを示し、定理6は深い CST で辞書凍結を防ぐために $\alpha=1$（CompleteP）が一意に必要であることを証明した。}
 
-\topic{Adaptive optimization and orthonormal low-precision execution.}{適応最適化と直交基底低精度実行}
-\bi{CSTAdam builds on Adam~\cite{adam}, shares delayed second-moment timing with
-AdaShift~\cite{shift}, and projects ambient gradients onto each atom's tangent space with
-singularity guards akin in spirit to Riemannian adaptive methods~\cite{radam}, without
-claiming geodesic transport or global convergence. On the systems side, orthogonal rotation
-methods such as QuaRot~\cite{quarot} insert randomized Hadamard transforms to suppress
-channel outliers before quantization; Proposition 8 obtains this delocalization directly
-from the orthonormal half-frequency basis $O_n$ already required for NUFFT~\cite{nufft}
-and dynamic FP8~\cite{fp8} spectral execution.}
-{CSTAdam は Adam~\cite{adam} を基盤に AdaShift~\cite{shift} と類似の二次モーメント遅延時刻を採り、リーマン適応最適化~\cite{radam} の発想に近く接空間射影と特異点保護を行う（測地線輸送や大域収束は主張しない）。システム面では QuaRot~\cite{quarot} が量子化前の外れ値分散に直交回転を導入するが、命題8では NUFFT~\cite{nufft} と動的 FP8~\cite{fp8} 実行に元来必要な正規直交基底 $O_n$ からこの効果を直接得る。}
+\topic{Adaptive geometry and orthonormal low-precision execution.}{適応幾何と直交基底低精度実行}
+\bi{Algorithm~1' replaces coordinate-space penalties and amplitude-clipping guards with
+exact Variable Projection~\cite{varpro} onto $\mathrm{Gr}(1,N)$ and guard-free contractive
+frame transport ($\|U_+^\top U_-\|_{\op}\le1$), echoing Riemannian adaptive
+methods~\cite{radam} without claiming global geodesic convergence. On the systems side,
+QuaRot~\cite{quarot} inserts randomized Hadamard rotations before quantization;
+Proposition~8 obtains outlier delocalization directly from the orthonormal half-frequency
+basis $O_n$ already required for NUFFT~\cite{nufft} and dynamic FP8~\cite{fp8} spectral
+execution.}
+{アルゴリズム1'は座標空間のペナルティや振幅クリップ保護を、$\mathrm{Gr}(1,N)$ 上の厳密 Variable Projection~\cite{varpro} と保護なし縮小フレーム輸送（$\|U_+^\top U_-\|_{\op}\le1$）へ置き換える（リーマン適応最適化~\cite{radam}の精神に近く、大域測地線収束は主張しない）。システム面では QuaRot~\cite{quarot} が量子化前の外れ値分散に直交回転を追加するが、命題8は NUFFT~\cite{nufft} と動的 FP8~\cite{fp8} 実行に元来必要な正規直交基底 $O_n$ から直接この効果を得る。}
 
-\topic{What is established and active next milestones.}{確立された範囲と進行中の検証}
-\bi{Audited evidence establishes: (a)~exact FP64 verification of Theorems 1--2 and
-Propositions 1--8; (b)~WikiText-103 byte-FFN linear-budget transfer from $D=256$ to $2048$
-($14.6\times$ reduction, 18/18 thin-dense wins); (c)~single-GPU FP32-CSTAdam memory
-fitting 8B in $10.67/7.04\,\text{GiB}$ and 32B in $20.33\,\text{GiB}$ across SM120a and
-SM89, with 8B All-CST FP8 outpacing 8-bit-AdamW Dense on 48\,GB Ada ($1{,}788$ vs.\
-$1{,}716\,\text{tok/s}$); and (d)~FineWeb-Edu All-CST FP8 parity ($+0.025$ nats/tok vs.\
-BF16-IO), Proposition 7's exact $1.0\times$ step size plus penalty U-curve ($5.2072$ at
-$0.05\times\kappa_0$), and zero-retuning $D=1024$ GQA transfer ($5.1418$, $5.85\times$
-reduction, $-3.98\,\text{GiB}$ VRAM). Active work targets (i)~the full-scratch 2B/4B/8B
-$O(D)$ vs.\ $O(D^2)$ FineWeb-Edu scaling ladder (currently executing) and (ii)~isolated
-SM120a throughput once an idle Blackwell GPU is available.}
-{監査済み実証により、(a)~定理1--2・命題1--8の倍精度検算、(b)~WikiText-103 バイト FFN の $D=256$～$2048$ 線形転用（$14.6\times$ 削減、狭全結合 18/18 勝）、(c)~SM120a/SM89 双方での単一 GPU 最大メモリ（8B $10.67/7.04\,\text{GiB}$、32B $20.33\,\text{GiB}$）および 48\,GB Ada での 8B 全層 CST の Dense 速度逆転（$1{,}788$ 対 $1{,}716\,\text{tok/s}$）、(d)~FineWeb-Edu 現代的全層 CST の FP8 一致性（BF16-IO 比 $+0.025$ nats/tok）、命題7の厳密 $1.0\times$ 歩幅＋ペナルティ U 曲線（$0.05\times\kappa_0$ で $5.2072$）、および $D=1024$ GQA ゼロ調整転用（$5.1418$、$5.85\times$ 圧縮、$-3.98\,\text{GiB}$）が確立した。残る進行中課題は、(i)~実行中の 2B/4B/8B ゼロ学習 $O(D)$ 対 $O(D^2)$ スケーリング階段、(ii)~アイドル SM120a 単体速度測定である。}
+\topic{Scope, limitations, and ongoing milestones.}{適用範囲・限界および進行中マイルストーン}
+\bi{Current audited evidence establishes: (a)~machine-precision FP64 verification of
+Theorems~1--6, Lemmas~1--2, and Propositions~1--8 (cross-checked directly against
+\texttt{torchcst}'s native \texttt{orthonormal\_frame=True} implementation); (b)~idle
+SM120a Blackwell ($1.47$--$1.69\times$ Dense BF16, 8B in $7.21\,\text{GiB}$, 32B in
+$20.82\,\text{GiB}$) and SM89 Ada (8B All-CST outpacing 8-bit Dense at $1{,}788$ vs.\
+$1{,}716\,\text{tok/s}$) systems profiles; (c)~the $D=512$ shared global LR optimum
+($76.8\%$ recovery), $L=16$ CompleteP vs.\ Depth-$\mu$P $2\times 2$ double dissociation
+($-0.0236$ win over Full Dense under $\alpha=1$), and $D=1024$ GQA $5.85\times$ transfer
+beating both Thin-Dense ($-0.0663$) and Full Dense ($-0.0135$); and (d)~18/18 byte-FFN
+thin-dense wins through $D=2048$. Key limitations and active runs: our modern LLM
+comparisons so far use 1,000 updates (32.8M tokens, short-horizon regime where the
+anisotropy bonus is prominent) and single-seed runs at $D\ge 1024$. Active GPU runs will
+add the full CompleteP+$\mu$P 2B/4B/8B ladder ($11.7\times$--$23.2\times$), $L=32$
+head-to-head comparison, multi-seed $D=512$ statistics, frozen-$\xi$ CST, and matched
+low-rank baselines.}
+{現在の監査済み実証により、(a)~定理1--6・補題1--2・命題1--8の FP64 機械精度検算（\texttt{torchcst} ネイティブ \texttt{orthonormal\_frame=True} 実装との直接照合を含む）、(b)~アイドル SM120a（Dense BF16 比 $1.47$--$1.69\times$、8B $7.21\,\text{GiB}$、32B $20.82\,\text{GiB}$）および SM89（8B 全層 CST の Dense 速度逆転 $1{,}788$ 対 $1{,}716\,\text{tok/s}$）のシステム計測、(c)~$D=512$ 共通大域最適学習率（回復率 $76.8\%$）、$L=16$ における CompleteP 対 Depth-$\mu$P の $2\times2$ 二重解離（$\alpha=1$ で Full Dense に $-0.0236$ 勝）、$D=1024$ GQA（$5.85\times$ 圧縮）での Thin-Dense（$-0.0663$）および Full Dense（$-0.0135$）双方への勝利、(d)~$D=2048$ までのバイト FFN 18/18 勝が確立した。主な限界と進行中課題として、現代 LLM 検証は現時点で 1,000 更新（32.8M トークン、異方性ボーナスが強く効く短ホライズン）かつ $D\ge1024$ は単一シードである。現在実行中の GPU 実験で CompleteP+$\mu$P の 2B/4B/8B ラダー（$11.7\times$--$23.2\times$）、$L=32$ 直接対決、$D=512$ 複数シード、位置固定 CST、および同予算低ランク比較を追加する。}
 
 \clearpage
 \pdfbookmark[1]{\bi{References}{参考文献}}{sec:references}
@@ -56,7 +59,7 @@ SM120a throughput once an idle Blackwell GPU is available.}
 \renewcommand{\refname}{}
 \footnotesize\linespread{1.03}\selectfont
 \let\oldthebibliography\thebibliography
-\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{2.2pt}\setlength{\parsep}{0pt}}
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{0.9pt}\setlength{\parsep}{0pt}}
 \bibliographystyle{unsrt}
 \bibliography{references}
 \endgroup
