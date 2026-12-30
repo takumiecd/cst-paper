@@ -1,0 +1,161 @@
+\parttitle{Universal scaling: transfer, anisotropy bonus, width and depth}{統一スケーリング則：転移・異方性ボーナス・幅・深さ}\label{sec:density}
+\bi{Because Algorithm~1 eliminates amplitude distortion from the optimizer itself,
+hyperparameter transfer across layer shapes, compression ratios, widths $D$, and depths $L$
+reduces to four clean structural theorems with \emph{zero} empirical fitting constants.}
+{アルゴリズム1は最適化器自身から振幅歪みを排除したため、層形状・圧縮比・幅 $D$・深さ $L$ を跨ぐハイパーパラメータ転移は、経験的フィッティング定数を一切含まない四つの構造定理へ帰着する。}
+
+\strip{\textbf{\bi{Lemma 2 \& Theorem 3. Rank-one orbit law-matched transfer.}{補題2・定理3　ランク1軌道による法則一致転移則}}\quad
+\bi{Let $G=\sum_{b=1}^B\delta_b x_b\T\in\R^{n_o\times n_i}$ ($N=n_on_i$) be any random
+weight gradient—possibly non-Gaussian, heavy-tailed, with arbitrary batch size $B\ge1$ and
+arbitrary dependence between $\delta_b$ and $x_b$—whose law is invariant under product
+orthogonal rotations $(P\delta_b,Ox_b)$ for $(P,O)\in O(n_o)\times O(n_i)$. Then for every
+unit-Frobenius rank-one matrix $V=hk\T$ ($\|h\|_2=\|k\|_2=1$),}
+{$G=\sum_{b=1}^B\delta_b x_b\T\in\R^{n_o\times n_i}$（$N=n_on_i$）を任意の確率的重み勾配とする（非ガウス・重尾・任意バッチサイズ $B\ge1$・$\delta_b$ と $x_b$ の任意相関を許す）。その分布が直積直交回転 $(P\delta_b,Ox_b)$（$(P,O)\in O(n_o)\times O(n_i)$）に不変であれば、任意の単位フロベニウス・ランク1行列 $V=hk\T$（$\|h\|_2=\|k\|_2=1$）に対し次が成り立つ。}
+\begin{equation}
+ \langle hk\T,G\rangle_F \stackrel{d}{=} G_{11}.
+ \label{eq:rank1_orbit}
+\end{equation}
+\bi{Consequently, for \emph{any} coordinatewise optimizer map $\varphi$ (including Adam with
+$\epsilon>0$), every frame entry $\tilde g_{r,q}$ of Lemma~1 has the exact same law as a
+dense entry $G_{ij}$, and matching expected linearized first-order descent
+$\E\langle-\Delta W_{\rm CST}^{\rm lin},G\rangle_F=\E\langle-\Delta W_{\rm Dense},G\rangle_F$
+uniquely yields}
+{従って、任意の成分別最適化写像 $\varphi$（$\epsilon>0$ の Adam を含む）に対して補題1のフレーム勾配各成分 $\tilde g_{r,q}$ は全結合成分 $G_{ij}$ と厳密に同分布であり、期待一次降下量の一致 $\E\langle-\Delta W_{\rm CST}^{\rm lin},G\rangle_F=\E\langle-\Delta W_{\rm Dense},G\rangle_F$ から次式が一意に導かれる。}
+\begin{equation}
+ \boxed{\eta=\kappa\,\eta_D,\qquad \kappa=\frac{N}{5A}\quad\text{\bi{(backbone compression ratio)}{(バックボーン圧縮比)}}},
+ \label{eq:kappa_law}
+\end{equation}
+\bi{with parameter-free corollaries $\epsilon_{\rm CST}=\epsilon_D$, isotropic
+$\E[\tilde V_{r,q}]=\E[V_{{\rm Dense},ij}]$, and exact matched decoupled weight decay
+$a_r\leftarrow(1-\eta_D\lambda_{\rm wd})a_r$.}
+{同時に自由定数なしの系として $\epsilon_{\rm CST}=\epsilon_D$、等方的な $\E[\tilde V_{r,q}]=\E[V_{{\rm Dense},ij}]$、および厳密一致の分離重み減衰 $a_r\leftarrow(1-\eta_D\lambda_{\rm wd})a_r$ が自動的に従う。}}
+
+\topic{Proof.}{証明}
+\bi{Choose $P\in O(n_o)$ with $P\T h=e_1$ and $O\in O(n_i)$ with $O\T k=e_1$. Then
+$\langle hk\T,G\rangle_F=h\T G k=e_1\T(P\T G O)e_1\stackrel{d}{=}G_{11}$, proving~\eqref{eq:rank1_orbit}.
+By Lemma~1, all $5A$ columns of $\{U_r\}_{r=1}^A$ are unit rank-one matrices, so
+$\E[\tilde g_{r,q}\varphi(\tilde g_{r,q})]=\E[G_{11}\varphi(G_{11})]$ for all $r,q$.
+Summing over $5A$ CST frame coordinates gives $5A\eta\,\E[G_{11}\varphi(G_{11})]$, whereas
+Dense Adam sums $N$ entries for $N\eta_D\,\E[G_{11}\varphi(G_{11})]$. Equating the two
+proves~\eqref{eq:kappa_law} and its corollaries.}
+{$P\T h=e_1,\ O\T k=e_1$ を満たす $P\in O(n_o),\ O\in O(n_i)$ を選ぶと $\langle hk\T,G\rangle_F=e_1\T(P\T GO)e_1\stackrel{d}{=}G_{11}$ となり式\eqref{eq:rank1_orbit}を得る。補題1より $\{U_r\}$ の全 $5A$ 列は単位ランク1行列なので $\E[\tilde g_{r,q}\varphi(\tilde g_{r,q})]=\E[G_{11}\varphi(G_{11})]$。$5A$ 成分の和 $5A\eta\,\E[G_{11}\varphi(G_{11})]$ を全結合の $N\eta_D\,\E[G_{11}\varphi(G_{11})]$ と等置すれば式\eqref{eq:kappa_law}と三つの系が直ちに従う。}
+
+\strip{\textbf{\bi{Theorem 4. Anisotropy Jensen bonus of delocalized Fourier frames.}{定理4　非局在フーリエフレームの異方性イェンセン・ボーナス}}\quad
+\bi{Suppose the ambient gradient entries are independent zero-mean Gaussian with diagonal
+anisotropic variance $\operatorname{Var}(G_{ij})=\sigma_{o,i}^2\sigma_{i,j}^2$ (e.g., outlier
+feature channels in LLMs). For a balanced delocalized Split Fourier frame under~\eqref{eq:kappa_law}
+with $\epsilon\to 0$,}
+{重み勾配の各要素が独立・平均ゼロのガウス分布で対角異方分散 $\operatorname{Var}(G_{ij})=\sigma_{o,i}^2\sigma_{i,j}^2$（LLM の外れ値チャネル等）を持つとする。式\eqref{eq:kappa_law}（$\epsilon\to0$）の下での均衡・非局在 Split Fourier フレームでは次が成り立つ。}
+\begin{equation}
+ \E\langle-\Delta W_{\rm CST}^{\rm lin},G\rangle_F
+ \;\ge\;
+ \E\langle-\Delta W_{\rm Dense},G\rangle_F,
+ \label{eq:jensen_bonus}
+\end{equation}
+\bi{with strict inequality whenever either $\sigma_o$ or $\sigma_i$ is non-constant.}
+{等号は $\sigma_o,\sigma_i$ がともに定数（等方）のときに限り、異方性があれば厳密不等号となる。}}
+
+\topic{Proof.}{証明}
+\bi{For any unit rank-one $hk\T$, $\operatorname{Var}(\langle hk\T,G\rangle_F)=(\sum_i h_i^2\sigma_{o,i}^2)(\sum_j k_j^2\sigma_{i,j}^2)$,
+so $\E|\langle hk\T,G\rangle_F|=\sqrt{2/\pi}\sqrt{\sum_i h_i^2\sigma_{o,i}^2}\sqrt{\sum_j k_j^2\sigma_{i,j}^2}$.
+By concavity of $\sqrt{\cdot}$ (Jensen's inequality),
+$\sqrt{\sum_i h_i^2\sigma_{o,i}^2}\ge\sum_i h_i^2\sigma_{o,i}$ with strict inequality
+whenever $h$ spreads mass across distinct $\sigma_{o,i}$. Averaging over balanced shifts
+($\frac1A\sum_r h_{r,i}^2=1/n_o$ and $\frac1A\sum_r k_{r,j}^2=1/n_i$) yields~\eqref{eq:jensen_bonus}.}
+{任意の単位ランク1行列 $hk\T$ に対し $\E|\langle hk\T,G\rangle_F|=\sqrt{2/\pi}\sqrt{\sum_i h_i^2\sigma_{o,i}^2}\sqrt{\sum_j k_j^2\sigma_{i,j}^2}$。平方根の凹性（イェンセンの不等式）より $\sqrt{\sum_i h_i^2\sigma_{o,i}^2}\ge\sum_i h_i^2\sigma_{o,i}$ であり、$h$ が異なる $\sigma_{o,i}$ に質量を分散させる限り厳密不等号となる。均衡配置の平均（$\frac1A\sum_r h_{r,i}^2=1/n_o,\ \frac1A\sum_r k_{r,j}^2=1/n_i$）を取れば式\eqref{eq:jensen_bonus}を得る。}
+
+\strip{\textbf{\bi{Theorem 5. Full-rank linear-parameter width feature learning.}{定理5　線形変数・フルランクでの幅特徴学習}}\quad
+\bi{At $\theta=0$, $A=D$ Split Fourier atoms already realize full-rank scaled orthogonal
+matrices ($\rank W=D$, condition number $\kappa_2(W)=1$). Under $\mu$P~\cite{mup} width
+scaling ($n_o=c_o D,\ n_i=c_i D,\ A=mD,\ \eta_D=\eta_0/D$, balanced grid initialization
+with $|a_0|=\sqrt{c_o/(3m)}$), the combined frame operator satisfies
+$\|\sum_{r=1}^A U_r U_r\T\|_{\op}<7\lceil A/n_o\rceil$, yielding two-sided width-independent
+feature learning and constant atom rotation:}
+{$\theta=0$ において $A=D$ 個の Split Fourier Atom だけでフルランクのスケーリング直交行列（$\rank W=D$、条件数 $\kappa_2(W)=1$）を実現できる。$\mu$P~\cite{mup} 幅スケーリング（$n_o=c_oD,\ n_i=c_iD,\ A=mD,\ \eta_D=\eta_0/D$、均衡格子初期化 $|a_0|=\sqrt{c_o/(3m)}$）の下で、合成フレーム作用素は $\|\sum_{r=1}^A U_r U_r\T\|_{\op}<7\lceil A/n_o\rceil$ を満たし、幅 $D$ に依存しない両側特徴学習評価と一定回転率を得る。}
+\begin{equation}
+ \frac{4}{\pi^2}\,c_i^2\eta_0^2
+ \;\le\;
+ \frac{1}{n_o}\E\|\Delta W_{\rm CST}^{\rm lin}x\|_2^2
+ \;\le\;
+ \frac{49}{25}\!\left(1+\frac{c_o}{m}\right)\!\left(1+\frac{c_i}{m}\right)c_i^2\eta_0^2,
+ \qquad
+ \frac{\eta}{|a_0|}=\frac{\sqrt{3c_o}\,c_i}{5\sqrt{m}}\,\eta_0=\Theta(1).
+ \label{eq:width_fl}
+\end{equation}}
+
+\topic{Proof sketch.}{証明の概略}
+\bi{Placing $D$ atoms on integer centers $t_r=r$ with equal amplitudes $a_0$ gives
+$W=a_0 I_D$ by the orthonormality of $u_D(r,0)=e_r$. For $A=mD$ atoms on a balanced grid,
+each of the five frame blocks decomposes into $\le\lceil A/n_o\rceil$ orthonormal rows and
+$\le\lceil A/n_i\rceil$ columns with center-derivative norm $\le\sqrt{37/21}$ (Lemma~1),
+bounding the frame operator norm by $7\lceil A/n_o\rceil$ (and similarly along the input
+axis). Applying~\eqref{eq:kappa_law}, $\eta=\frac{c_oc_i}{5m}\eta_0$ is identically
+independent of $D$, cancelling $D$ in both the lower bound (via Theorem~3 directional
+work) and the upper bound (via frame-operator norm), as well as in $\eta/|a_0|$.}
+{整数中心 $t_r=r$・同一振幅 $a_0$ の $D$ 個の Atom は $u_D(r,0)=e_r$ の正規直交性より $W=a_0 I_D$ を与える。均衡格子上の $A=mD$ 個では5ブロックそれぞれが最大 $\lceil A/n_o\rceil$ 個の直交集合へ分解され、中心微分のノルム上界 $\sqrt{37/21}$（補題1）と合わせてフレーム作用素ノルムが $7\lceil A/n_o\rceil$ で抑えられる。式\eqref{eq:kappa_law}より $\eta=\frac{c_oc_i}{5m}\eta_0$ は $D$ に依存せず、下界（定理3の方向仕事量）・上界（フレーム作用素ノルム）・回転率 $\eta/|a_0|$ のすべてで幅 $D$ が厳密に相殺される。}
+
+\strip{\textbf{\bi{Theorem 6. Unique depth-invariant CompleteP ($\alpha=1$) for CST.}{定理6　CST に対する唯一の深さ不変則 CompleteP（$\alpha=1$）}}\quad
+\bi{Consider an $L$-layer residual Transformer $x_{\ell+1}=x_\ell+s_L f_\ell(\operatorname{RMSNorm}(x_\ell))$
+with external branch scaling $s_L=\frac{1}{\sqrt{2L_{\rm ref}}}(L_{\rm ref}/L)^\alpha$ and
+dense learning rate $\eta_D=\eta_{\rm ref}(D_{\rm ref}/D)(L_{\rm ref}/L)^{1-\alpha}$
+($\alpha\in[\tfrac12,1]$)~\cite{depthmup,completep}. Under Algorithm~1 with~\eqref{eq:kappa_law}:}
+{外付け分岐スケーリング $s_L=\frac{1}{\sqrt{2L_{\rm ref}}}(L_{\rm ref}/L)^\alpha$ と全結合学習率 $\eta_D=\eta_{\rm ref}(D_{\rm ref}/D)(L_{\rm ref}/L)^{1-\alpha}$（$\alpha\in[\tfrac12,1]$）を持つ $L$ 層残差 Transformer $x_{\ell+1}=x_\ell+s_L f_\ell(\operatorname{RMSNorm}(x_\ell))$~\cite{depthmup,completep} に対し、式\eqref{eq:kappa_law}によるアルゴリズム1では次が成り立つ。}
+\begin{equation}
+ \frac{\eta}{|a_0|}\propto L^{\alpha-1},
+ \qquad
+ \text{\bi{intra-block $k$-th order response ratio}{ブロック内 $k$ 次応答比}}\propto L^{(k-1)(\alpha-1)}.
+ \label{eq:completep_unique}
+\end{equation}
+\bi{Hence for Depth-$\mu$P ($\alpha=\tfrac12$), CST dictionary evolution freezes as
+$L^{-1/2}$ at large depth, while for $\alpha>1$ finite-step realization degrades.
+Therefore $\alpha=1$ (CompleteP~\cite{completep}: $s_L=s_{\rm ref}L_{\rm ref}/L$,
+$\eta_D=\eta_{\rm ref}D_{\rm ref}/D$, FP32 residual accumulation) is the \emph{unique}
+depth-invariant exponent for CST. Coupled with $\mu$P boundary scaling—output logits
+divided by $m_w=D/D_{\rm ref}$, width-invariant $\Theta(1)$ learning rate $\eta_{\rm ref}$
+on tied embeddings and RMSNorm, and independent hidden weight decay
+$\lambda_D=\lambda_{\rm ref}m_w$ (so $\eta_D\lambda_D=\eta_{\rm ref}\lambda_{\rm ref}$ is
+width-invariant)—a single reference pair $(\eta_{\rm ref},\lambda_{\rm ref})$ transfers
+zero-shot across all widths $D$ and depths $L$.}
+{従って Depth-$\mu$P（$\alpha=\tfrac12$）では深さとともに CST の辞書進化が $L^{-1/2}$ で凍結し、$\alpha>1$ では有限歩幅の実現精度が崩れる。ゆえに $\alpha=1$（CompleteP~\cite{completep}：$s_L=s_{\rm ref}L_{\rm ref}/L$、$\eta_D=\eta_{\rm ref}D_{\rm ref}/D$、FP32 残差累積）が CST にとって\emph{唯一の}深さ不変指数である。さらに $\mu$P 境界層スケーリング（出力ロジットを $m_w=D/D_{\rm ref}$ で除算、tied 埋め込みと RMSNorm に幅不変 $\Theta(1)$ の $\eta_{\rm ref}$、隠れ層に独立重み減衰 $\lambda_D=\lambda_{\rm ref}m_w$ により $\eta_D\lambda_D=\text{const}$）を併せることで、単一の基準組 $(\eta_{\rm ref},\lambda_{\rm ref})$ があらゆる幅 $D$・深さ $L$ へゼロ調整転移する。}}
+
+\topic{Proof of uniqueness and boundary balance.}{一意性と境界層バランスの証明}
+\bi{With unshrunk external-branch initialization $|a_0|=\Theta(1)$,~\eqref{eq:kappa_law}
+gives $\eta=\kappa\eta_D\propto L^{\alpha-1}$, so the per-step dictionary rotation angle
+$\phi\approx\eta/|a_0|$ scales as $L^{\alpha-1}$. Only $\alpha=1$ keeps $\phi=\Theta(1)$
+and keeps both amplitude updates and multi-layer block nonlinearities $O(1)$ per step
+across depth, while FP32 residual addition prevents BF16 mantissa truncation when $s_L$ is
+small (e.g., $s_{32}=0.0625$). For tied embeddings $E\in\R^{V\times D}$ with
+$\sigma_E=\Theta(1)$, $\eta_E=\eta_{\rm ref}$, and $z=m_w^{-1}Ex_L$, Step-0 logit variance
+scales as $m_w^{-1}$ (eliminating width blow-up), forward updates $\Delta x_0=\Delta E_t$
+and $\Delta z=m_w^{-1}(x_L\T\Delta E+E\Delta x_L)$ are both $\Theta(1)$, and input/output
+backward gradients onto $E$ share the exact same $\Theta(m_w^{-1})$ scale.}
+{外付け分岐で振幅を縮小せず $|a_0|=\Theta(1)$ とすれば式\eqref{eq:kappa_law}より $\eta=\kappa\eta_D\propto L^{\alpha-1}$ となり、辞書回転角 $\phi\approx\eta/|a_0|$ は $L^{\alpha-1}$ に比例する。深さによらず $\phi=\Theta(1)$ とブロック内非線形更新を同時に保つのは $\alpha=1$ のみであり、FP32 残差加算により $s_{32}=0.0625$ のような小係数でも BF16 仮数部丸め落ちを防ぐ。また tied 埋め込み $E\in\R^{V\times D}$（$\sigma_E=\Theta(1),\ \eta_E=\eta_{\rm ref}$）に出力除算 $z=m_w^{-1}Ex_L$ を入れると、初期ロジット分散は $m_w^{-1}$ に収まり、順伝播更新 $\Delta x_0,\Delta z$ がともに $\Theta(1)$、さらに $E$ への入力側・出力側逆伝播勾配が厳密に同じ $\Theta(m_w^{-1})$ 尺度で釣り合う。}
+
+\topic{Long-horizon Langevin temperature and centrifugal amplitude pump.}{長期学習におけるランジュバン温度と遠心振幅ポンプ}
+\bi{While Theorem~3 matches \emph{first-order} expected drift at $\eta=c\kappa\eta_D$
+($c=1$), uncorrelated stochastic step energy scales as
+$\E\|\Delta W_{\rm CST}^{\rm lin}\|_F^2=c^2\kappa\,\E\|\Delta W_{\rm Dense}\|_F^2$, so the
+effective Langevin temperature obeys $T_{\rm CST}/T_{\rm Dense}=c\kappa$. Moreover, in
+guard-free first-moment transport $Q_r=U_r(\xi_+)\T U_r(\xi_-)$, the radial-tangential
+coupling $Q_{0,1..4}=w_r\T+O(\|w_r\|^2)$ is anti-aligned with the tangential momentum
+$\tilde B_{t,1..4}$ because $w_r\propto -\tilde B_{t,1..4}/(a_r\sqrt{\tilde V})$. Even
+under pure zero-mean white noise $G\sim\mathcal N(0,I_N)$, this injects a persistent
+outward radial diffusion:}
+{定理3は $\eta=c\kappa\eta_D$（$c=1$）で\emph{一次}期待降下を一致させる一方、無相関な確率的ステップ二乗ノルムは $\E\|\Delta W_{\rm CST}^{\rm lin}\|_F^2=c^2\kappa\,\E\|\Delta W_{\rm Dense}\|_F^2$ となるため、実効ランジュバン温度は $T_{\rm CST}/T_{\rm Dense}=c\kappa$ に従う。さらに保護なし一次モーメント輸送 $Q_r=U_r(\xi_+)\T U_r(\xi_-)$ の動径-接空間結合 $Q_{0,1..4}=w_r\T+O(\|w_r\|^2)$ は $w_r\propto -\tilde B_{t,1..4}/(a_r\sqrt{\tilde V})$ より常に $\tilde B_{t,1..4}$ と逆向きに揃うため、完全なゼロ平均白色雑音 $G\sim\mathcal N(0,I_N)$ 下でも定常的な外向き動径拡散を生む。}
+\begin{equation}
+ \Delta_{\rm total}(a_r^2)=\left(1+\frac{8\beta_1}{1+\beta_1}\right)\eta^2
+ \;\approx\; 4.7895\,\eta^2 \quad(\beta_1=0.9),
+ \qquad
+ \frac{\|W_{{\rm CST},*}\|_F}{\|W_{{\rm Dense},*}\|_F}\approx 0.98\,c\sqrt{\kappa}.
+ \label{eq:centrifugal_pump}
+\end{equation}
+\bi{Direct white-noise simulation of Algorithm~1 confirms $D_{\rm eff}=4.865$ vs.\ $4.7895$
+($1.6\%$ error; $0.987$ without transport), and the resulting rotational-equilibrium ODE
+reproduces \texttt{pilot1024}'s 5,000-step empirical $|a|$ trajectory to $0.3\%$ at step
+1,000 ($0.2850$ vs.\ $0.2841$). Consequently, under long-horizon schedules that hold
+$\eta(t)$ near peak for thousands of steps, moderating $c$ (e.g., $c=0.5$ with matched
+$\eta\lambda_a=\eta_D\lambda_D$, or horizon-free norm cooling
+$c_g(t)=\min(1,\sqrt{a_{0,g}/\mathrm{rms}(a_g(t))})$) suppresses both thermal overshoot and
+centrifugal amplitude inflation by $c^2$ while preserving full contractive transport $Q$
+(Section~\ref{sec:modern_llm}).}
+{アルゴリズム1への白色雑音直接検証は $D_{\rm eff}=4.865$ 対 $4.7895$（誤差 $1.6\%$、輸送なし $0.987$）で一致し、対応する回転平衡 ODE は \texttt{pilot1024} 5,000 更新の $|a|$ 軌跡を Step 1,000 で $0.3\%$ 誤差（$0.2850$ 対 $0.2841$）まで再現する。ゆえに高学習率を長く維持する長期スケジュールでは、完全な縮小輸送 $Q$ を保ったまま $c$ を抑える（一致 $\eta\lambda_a=\eta_D\lambda_D$ での $c=0.5$ や、自由変数ゼロのノルム冷却 $c_g(t)=\min(1,\sqrt{a_{0,g}/\mathrm{rms}(a_g(t))})$）ことで過熱と遠心振幅膨張を同時に $c^2$ 倍抑制できる（第\ref{sec:modern_llm}節）。}

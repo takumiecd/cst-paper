@@ -1,0 +1,64 @@
+\begin{center}
+\begin{tikzpicture}[x=3.05cm,y=14.5cm,font=\footnotesize]
+% y-axis: Validation CE in [4.66, 4.90] -> y_plot = val_ce - 4.66 in [0.00, 0.24]
+% x positions: 0=1024 (5.85x), 1=2B (11.7x), 2=4B (16.0x), 3=8B (23.2x)
+\foreach \ce/\y in {4.68/0.02,4.72/0.06,4.76/0.10,4.80/0.14,4.84/0.18,4.88/0.22}{
+  \draw[black!12] (0,\y)--(3,\y);
+  \node[left] at (-0.05,\y) {$\ce$};
+}
+\draw[black!40] (0,0.235)--(0,0)--(3,0);
+\foreach \x/\sc/\cmp in {0/D{=}1024/5.85\times,1/2\text{B}/11.7\times,2/4\text{B}/16.0\times,3/8\text{B}/23.2\times}{
+  \draw[black!35] (\x,0)--(\x,-0.008);
+  \node[below] at (\x,-0.011) {$\sc$};
+  \node[below,sea] at (\x,-0.036) {\scriptsize$\cmp$};
+}
+\node[anchor=east,ink] at (-0.22,-0.024) {\scriptsize\bi{Scale}{規模}};
+\node[anchor=east,sea] at (-0.22,-0.049) {\scriptsize\bi{Comp.}{圧縮比}};
+\node[rotate=90,ink] at (-0.54,0.125) {\bi{Validation CE (524k val)}{検証 CE (524k 検証)}};
+
+% Thin-Dense (exact BB budget): 1024=4.8049(0.1449), 2B=4.8600(0.2000), 4B=4.8736(0.2136), 8B=4.8546(0.1946)
+\draw[brick,line width=1.1pt,densely dotted]
+  (0,0.1449)--(1,0.2000)--(2,0.2136)--(3,0.1946);
+\foreach \x/\y in {0/0.1449,1/0.2000,2/0.2136,3/0.1946}{
+  \fill[brick] (\x,\y) circle[radius=1.9pt];
+}
+
+% Full Dense (1.0x BB, single anchor 1.8e-3): 1024=4.7521(0.0921), 2B=4.7786(0.1186), 4B=4.7290(0.0690), 8B=4.7580(0.0980)
+\draw[ink!75,line width=1.2pt,dashed]
+  (0,0.0921)--(1,0.1186)--(2,0.0690)--(3,0.0980);
+\foreach \x/\y in {0/0.0921,1/0.1186,2/0.0690,3/0.0980}{
+  \draw[ink!85,fill=white,line width=1.0pt] (\x,\y) circle[radius=2.2pt];
+}
+
+% 2B Full Dense 2x-LR fairness check (3.6e-3): 4.7295(0.0695)
+\node[draw=ink,fill=white,rotate=45,minimum size=4.2pt,inner sep=0pt,line width=0.9pt] at (1,0.0695) {};
+\node[anchor=west,ink!85] at (1.06,0.066) {\scriptsize\bi{$2\times$LR (4.730)}{$2\times$LR (4.730)}};
+
+% All-CST FP8 (single anchor 1.8e-3): 1024=4.7386(0.0786), 2B=4.6833(0.0233), 4B=4.6834(0.0234), 8B=4.6920(0.0320)
+\draw[sea,line width=1.55pt]
+  (0,0.0786)--(1,0.0233)--(2,0.0234)--(3,0.0320);
+\foreach \x/\y in {0/0.0786,1/0.0233,2/0.0234,3/0.0320}{
+  \fill[sea] (\x,\y) circle[radius=2.5pt];
+}
+% 4B BF16 parity ring (4.6834 -> 0.0234)
+\draw[sea,line width=0.8pt] (2,0.0234) circle[radius=4.1pt];
+
+% Right-side labels
+\node[anchor=west,brick] at (3.06,0.1946) {\scriptsize\bi{Thin-Dense (eq.\ BB)}{同予算狭全結合}};
+\node[anchor=west,ink!85] at (3.06,0.0980) {\scriptsize\bi{Full Dense ($1\times$)}{全結合 ($1\times$)}};
+\node[anchor=west,sea] at (3.06,0.0320) {\scriptsize\textbf{\bi{All-CST FP8 (4/4 wins)}{全層 CST FP8 (4/4勝)}}};
+
+% Margin callouts (positioned cleanly without grazing the x-axis)
+\node[anchor=north west,sea] at (0.04,0.071) {\scriptsize$-0.014$};
+\node[above,sea] at (1,0.029) {\scriptsize$-0.095$};
+\node[above,sea] at (2,0.029) {\scriptsize$-0.046$};
+\node[above,sea] at (3,0.038) {\scriptsize$-0.066$};
+\end{tikzpicture}
+\end{center}
+\figcap{3}{Zero-shot CompleteP ($\alpha=1$) + $\mu$P boundary scaling ladder on FineWeb-Edu
+(1,000 updates = 32.8M tokens, 524k val tokens, single universal anchor \texttt{lr=1.8e-3},
+\texttt{wd=0.1}, zero retuning). All-CST FP8 outperforms both exact-backbone Thin-Dense
+and Full Dense at all four scales ($5.85\times$--$23.2\times$ backbone reduction), including
+2B Full Dense at $2\times$ LR (open diamond, $4.7295$) and exact 4B BF16 parity (outer ring,
+$4.6834$ vs.\ $4.6834$).}
+{FineWeb-Edu におけるゼロ調整 CompleteP（$\alpha=1$）＋$\mu$P 境界層スケーリングラダー（1,000 更新 = 32.8M トークン、524k 検証、単一基準 \texttt{lr=1.8e-3}・\texttt{wd=0.1}）。全層 CST FP8 は $5.85\times$～$23.2\times$ 圧縮の全4規模で同予算 Thin-Dense および Full Dense を上回り、2B の $2\times$ LR 全結合対照（白菱形 $4.7295$）および 4B BF16 厳密一致（外輪 $4.6834$ 対 $4.6834$）も確認された。}

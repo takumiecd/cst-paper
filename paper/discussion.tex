@@ -1,52 +1,69 @@
-\parttitle{Scope and connections}{理論の範囲と関連研究}\label{sec:discussion}
-\topic{Structured weights.}{構造化した重み}
-\bi{ACDC~\cite{acdc} interleaves learned diagonal matrices with fixed cosine transforms.
-DCLS~\cite{dcls} learns the positions of convolution taps by interpolation.
-Split Fourier assigns an independent center and angle to each end of a connection.
-The fixed shifts of Theorem 1 and the four interleaved grids of Theorem 2 are
-subfamilies with all angles zero. Section~\ref{sec:coordinates} isolates a representational benefit of the angle. Its effect on learning still needs a controlled comparison.}
-{ACDC \cite{acdc} は学習可能な対角行列と固定の余弦変換を交互に用いる。
-DCLS \cite{dcls} は補間によって畳み込みの各重みの位置を学習する。
-Split Fourier では接続の両端にそれぞれ独立の中心と角度を与える。
-定理1の固定シフトと定理2の四つの格子は、いずれも角度をゼロに固定した部分族である。
-第\ref{sec:coordinates}節では角度に固有の表現上の利点を示した。学習への寄与の検証には条件を揃えた比較が必要である。}
+\parttitle{Related work, scope and limitations}{関連研究、適用範囲および課題}\label{sec:discussion}
+\topic{Structured and factorized linear layers.}{構造化・低ランク線形層}
+\bi{ACDC~\cite{acdc} interleaves learned diagonal matrices with fixed cosine transforms,
+and Monarch~\cite{monarch} factorizes dense maps into products of two block-diagonal
+matrices with $O(D^{3/2})$ parameters. DCLS~\cite{dcls} learns continuous convolution tap
+positions via interpolation. Split Fourier instead places $A=mD$ independent atoms in a
+continuous frequency-position space, achieving strict $O(D)$ parameter scaling with full
+width $4D$ and full-rank orthogonal realization already at $A=D$ (Theorem~5). Low-rank
+methods such as LoRA~\cite{lora} constrain updates to a low-rank subspace, while
+GaLore~\cite{galore} projects optimizer states into low-rank gradients while still storing
+$O(D^2)$ dense weights; CST stores $O(D)$ atoms directly while retaining full rank.}
+{ACDC~\cite{acdc} は学習対角行列と固定余弦変換を交互に重ね、Monarch~\cite{monarch} は二つのブロック対角行列の積で $O(D^{3/2})$ 変数の構造化行列を構成する。DCLS~\cite{dcls} は補間により畳み込みタップの連続位置を学習する。Split Fourier は連続的な位置・周波数空間に $A=mD$ 個の独立 Atom を配置し、中間幅 $4D$ と $A=D$ からのフルランク直交実現（定理5）を保ったまま厳密な $O(D)$ 変数則を達成する。LoRA~\cite{lora} は低ランク部分空間へ更新を制限し、GaLore~\cite{galore} は最適化器状態のみ低ランク射影して $O(D^2)$ の重み本体を保持する。これに対し CST は $O(D)$ の Atom を直接保持しつつフルランクを保つ。}
 
-\topic{What the separation establishes.}{表現力の差が意味すること}
-\bi{The Gaussian expansion follows the tensor viewpoint of Ge, Lee and Ma~\cite{ge}.
-The particular spectrum in Section~\ref{sec:spectrum} comes from uniformly interleaved centers.
-The result concerns one function and a single hidden layer. Other structured matrices
-may realize the same witness. Residual paths, normalization, depth and the input
-distribution all affect the comparison. For example, a free identity skip removes
-the rank argument for the first term in~\eqref{eq:lower}.}
-{ガウス入力下の展開には Ge、Lee、Ma \cite{ge} のテンソルによる見方を用いた。
-第\ref{sec:spectrum}節のスペクトルは中心を等間隔に交互配置したことから得られる。
-結果は一つの関数と一隠れ層の比較に限られ、別の構造化行列でもこの構成を実現できる可能性がある。
-残差経路、正規化、深さ、入力分布は比較に影響する。
-例えば比較側に恒等写像の加算を自由に許すと、式\eqref{eq:lower}の第1項を与えた階数の議論は使えなくなる。}
+\topic{Hyperparameter transfer across width and depth.}{幅と深さを跨ぐハイパーパラメータ転移}
+\bi{The Gaussian Hermite expansion of Theorem~2 follows Ge, Lee and Ma~\cite{ge}; the
+spectrum in Section~\ref{sec:spectrum} arises from uniformly interleaved centers. For
+training transfer, $\mu$P~\cite{mup} stabilizes width via $\eta_D\propto D^{-1}$ and
+Depth-$\mu$P~\cite{depthmup} scales residual branches by $L^{-1/2}$, whereas
+CompleteP~\cite{completep} restores non-lazy deep feature learning at $\alpha=1$.
+Theorem~3 composes $\mu$P with rank-one orbit invariance into the single-line rule
+$\eta=\kappa\,\eta_D$, Theorem~4 identifies the anisotropy Jensen bonus of delocalized
+Fourier frames, and Theorem~6 proves that $\alpha=1$ (CompleteP) is uniquely required to
+prevent $L^{-1/2}$ dictionary freezing in deep CST stacks.}
+{定理2のガウス・エルミート展開は Ge・Lee・Ma~\cite{ge} に依拠し、第\ref{sec:spectrum}節のスペクトルは等間隔交互配置から生じる。学習転移では $\mu$P~\cite{mup} が $\eta_D\propto D^{-1}$ で幅を安定化し Depth-$\mu$P~\cite{depthmup} が $L^{-1/2}$ を導入した一方、CompleteP~\cite{completep} は $\alpha=1$ で非怠惰な深い特徴学習を回復する。定理3は $\mu$P とランク1軌道不変性を1行の $\eta=\kappa\,\eta_D$ に統合し、定理4は非局在フーリエフレームの異方性イェンセン・ボーナスを示し、定理6は深い CST で辞書凍結を防ぐために $\alpha=1$（CompleteP）が一意に必要であることを証明した。}
 
-\topic{Adaptive optimization.}{適応的な最適化}
-\bi{CSTAdam builds on Adam~\cite{adam}. AdaShift~\cite{shift} also separates gradient and
-second-moment timing. A lag alone cannot ensure independence for correlated gradients.
-Riemannian adaptive methods~\cite{radam} study transport on products of manifolds.
-Our map projects an ambient gradient onto each atom's tangent space, with safeguards
-near singularities. We make no claim of geodesic transport or convergence.}
-{CSTAdam は Adam \cite{adam} を基にする。AdaShift \cite{shift} も勾配と二次モーメントの時点をずらす。
-勾配に相関があれば時点のずれだけでは独立性を保証できない。
-リーマン多様体上の適応的手法 \cite{radam} では積多様体上の輸送を扱う。
-本手法では重み空間の勾配を各 Atom の接空間に射影し、特異点付近に保護処理を加える。測地線に沿う平行移動や収束性は仮定しない。}
+\topic{Adaptive geometry and orthonormal low-precision execution.}{適応幾何と直交基底低精度実行}
+\bi{Algorithm~1 replaces coordinate-space penalties and amplitude-clipping guards with
+exact Variable Projection~\cite{varpro} onto $\mathrm{Gr}(1,N)$ and guard-free contractive
+frame transport ($\|U_+^\top U_-\|_{\op}\le1$), echoing Riemannian adaptive
+methods~\cite{radam} without claiming global geodesic convergence. On the systems side,
+QuaRot~\cite{quarot} inserts randomized Hadamard rotations before quantization;
+Proposition~8 obtains outlier delocalization directly from the orthonormal half-frequency
+basis $O_n$ already required for NUFFT~\cite{nufft} and dynamic FP8~\cite{fp8} spectral
+execution.}
+{アルゴリズム1は座標空間のペナルティや振幅クリップ保護を、$\mathrm{Gr}(1,N)$ 上の厳密 Variable Projection~\cite{varpro} と保護なし縮小フレーム輸送（$\|U_+^\top U_-\|_{\op}\le1$）へ置き換える（リーマン適応最適化~\cite{radam}の精神に近く、大域測地線収束は主張しない）。システム面では QuaRot~\cite{quarot} が量子化前の外れ値分散に直交回転を追加するが、命題8は NUFFT~\cite{nufft} と動的 FP8~\cite{fp8} 実行に元来必要な正規直交基底 $O_n$ から直接この効果を得る。}
 
-\topic{The empirical question.}{実験で検証する問い}
-\bi{Fix a training budget, an evaluation distribution and a loss tolerance in advance.
-Does a single multiplier $m$ work across held-out widths? A positive result over a finite
-range would establish a usable choice there. Identifying the smallest sufficient count
-or an asymptotic exponent requires additional evidence.}
-{学習予算、評価分布、損失の許容差を先に固定したとき、未使用の幅でも共通の倍率 $m$ が通用するか。
-有限の範囲で成功すれば、その範囲で使える設定を示せる。必要最小数や漸近的な指数を特定するには追加の根拠が要る。}
+\topic{Scope, limitations, and outlook.}{適用範囲・限界および今後の展望}
+\bi{Audited evidence establishes: (a)~FP64 verification of Theorems~1--6, Lemmas~1--2, and
+Propositions~1--8 against \texttt{torchcst}'s native \texttt{orthonormal\_frame=True};
+(b)~Blackwell systems speedups on SM120a (8B in $7.21\,\text{GiB}$, 32B in $20.82\,\text{GiB}$)
+and B300 SM103a ($1.65$--$2.08\times$ speedups, $60$--$82.5\times$ faster backbone optimizer,
+8B All-CST FP8 outpacing 8B Dense BF16/FP8 at $1{,}695$ vs.\ $1{,}762/1{,}929\,\text{ms/step}$
+with \texttt{gc=OFF}, or $5.09\times$ less VRAM with \texttt{gc=ON}, and $0.00008$ CE
+FP8-vs-BF16 parity at 4B); (c)~zero-shot CompleteP+$\mu$P transfer winning \textbf{4/4}
+LLM scales ($D=1024$ through 8B at $23.2\times$) over Thin-Dense and Full Dense (including
+2B Dense at $2\times$ LR), plus 3-seed $D=512$, Low-Rank, frozen-$\xi$, and $L=16/32$
+causal matrices; (d)~pure 1-epoch verification of Langevin cooling ($c\kappa$), centrifugal
+amplitude pumping ($(1+\frac{8\beta_1}{1+\beta_1})\eta^2$), cosine-decay necessity, the
+$D=1024$ 5k capacity frontier ($5.85\times$ vs.\ $2.93\times$ vs.\ $1\times$), and the 8B
+3k head-to-head (leading through $73.7\text{M}$ tokens, $+0.0150$ CE at $98.3\text{M}$
+tokens while $1.17\times$ faster, $\approx 0.05$ CE ahead iso-time); and (e)~18/18
+byte-FFN wins through $D=2048$. Limitations: at extreme tokens/parameter
+($6.35\,\text{tok/BB-param}$), parametric capacity bounds how closely $5.85\times$ CST
+matches a $6\times$-larger dense backbone, making moderate compression ($2.5$--$4\times$)
+or wider backbones (8B+) natural for Chinchilla-long pretraining; multi-seed $D\ge 1024$
+replicates and multi-billion-token downstream benchmarks remain future work.}
+{現在の監査済み実証により、(a)~定理1--6・補題1--2・命題1--8の FP64 機械精度検算（\texttt{torchcst} ネイティブ実装との直接照合）、(b)~Blackwell SM120a（8B $7.21\,\text{GiB}$・32B $20.82\,\text{GiB}$）および B300 SM103a（$1.65$--$2.08\times$ 高速化・最適化器 $60$--$82.5\times$ 高速化・8B 全層 CST の勾配チェックポイントなし実測速度逆転 $1{,}695$ 対 $1{,}762/1{,}929\,\text{ms/step}$・GC 有効時 VRAM $5.09\times$ 削減・4B FP8 対 BF16 差 $0.00008$ CE）のシステム実証、(c)~$D=1024$ から 8B（$23.2\times$ 圧縮）までの 4 規模すべてで Thin-Dense・Full Dense（2B $2\times$LR 対照を含む）双方に勝利したゼロ調整 CompleteP+$\mu$P 転移、$D=512$ の 3 シード・低ランク・位置固定・$L=16/32$ 因果検証、(d)~長期学習のランジュバン温度（$c\kappa$）・遠心振幅ポンプ（$(1+\frac{8\beta_1}{1+\beta_1})\eta^2$）・Cosine 減衰必須性・容量フロンティア（$D=1024$ での $5.85\times$ 対 $2.93\times$ 対 $1.00\times$）および 8B 純粋 1-Epoch 3,000 更新直接対決（$23.2\times$ 圧縮全層 CST FP8 が $73.7\text{M}$ tok まで先行し $98.3\text{M}$ tok で $+0.0150$ CE 差・$1.17\times$ 高速・同一時間では約 $0.05$ CE 勝）、(e)~$D=2048$ までのバイト FFN 18/18 勝が確立した。主な限界として、高圧縮 CST（$5.85\times$）は短～中ホライズンで Full Dense を上回り高トークン領域（$6.35\,\text{tok/BB-param}$）でも同予算 Thin-Dense に並ぶ一方、極端な長期収束ではパラメータ容量自体が $6\times$ 大規模な無圧縮 Dense との差を規定するため、Chinchilla 級の超長期学習では中圧縮（$2.5$--$4\times$）または広幅大規模バックボーン（8B 以上）が自然な動作点となる。$D\ge1024$ での多シード再現と数十億トークン規模の下流タスク評価が今後の重要課題である。}
 
+\clearpage
+\pdfbookmark[1]{\bi{References}{参考文献}}{sec:references}
+{\color{ink}\Large\sffamily\bfseries\bi{References}{参考文献}\par}\vspace{-24pt}
 \begingroup
-\renewcommand{\refname}{\bi{References}{参考文献}}
-\footnotesize\linespread{1.00}\selectfont
-\setlength{\parskip}{0pt}
+\renewcommand{\refname}{}
+\footnotesize\linespread{1.03}\selectfont
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{0.9pt}\setlength{\parsep}{0pt}}
 \bibliographystyle{unsrt}
 \bibliography{references}
 \endgroup

@@ -1,0 +1,44 @@
+\begin{center}
+\begin{tikzpicture}[x=2.05cm,y=4.8cm,font=\footnotesize]
+% Left axis: validation gap (nats/byte), y in [0, 0.045] scaled by 10 -> [0, 0.45]
+% x positions: 0=256, 1=512, 2=768, 3=1024, 4=1536, 5=2048
+\foreach \g/\lab in {0.0/0.00,0.1/0.01,0.2/0.02,0.3/0.03,0.4/0.04}{
+  \draw[black!12] (0,\g)--(5,\g);
+  \node[left] at (-0.04,\g) {$+\lab$};
+}
+\draw[black!40] (0,0.44)--(0,0)--(5,0);
+\draw[brick,dashed,line width=.8pt] (0,0.2)--(5,0.2);
+\node[anchor=south,brick] at (2.0,0.205) {\bi{margin $+0.02$}{許容差 $+0.02$}};
+\foreach \x/\w/\shr in {0/256/54.7\%,1/512/27.3\%,2/768/18.2\%,3/1024/13.7\%,4/1536/9.1\%,5/2048/6.8\%}{
+  \draw[black!35] (\x,0)--(\x,-0.018);
+  \node[below] at (\x,-0.026) {$\w$};
+  \node[below,sea] at (\x,-0.092) {\scriptsize\shr};
+}
+\node[anchor=east,ink] at (-0.28,-0.062) {$D$};
+\node[anchor=east,sea] at (-0.28,-0.122) {\scriptsize\bi{share}{比}};
+\node[rotate=90,ink] at (-0.74,0.22) {\bi{Tail CE gap (nats/byte)}{末尾 CE 差 (nats/byte)}};
+% 56D tail gap: 256:0.03773, 512:0.03934, 768:0.03265, 1024:0.03321, 1536:0.02622, 2048:0.01739
+\draw[ink!55,line width=1.0pt,densely dotted]
+  (0,0.3773)--(1,0.3934)--(2,0.3265)--(3,0.3321)--(4,0.2622)--(5,0.1739);
+\foreach \x/\y in {0/0.3773,1/0.3934,2/0.3265,3/0.3321,4/0.2622,5/0.1739}{
+  \fill[ink!65] (\x,\y) circle[radius=1.8pt];
+}
+% 112D tail gap: 256:0.01720, 512:0.01511, 768:0.01646, 1024:0.01797, 1536:0.01433, 2048:0.01054
+\draw[sea,line width=1.35pt]
+  (0,0.1720)--(1,0.1511)--(2,0.1646)--(3,0.1797)--(4,0.1433)--(5,0.1054);
+\foreach \x/\y in {0/0.1720,1/0.1511,2/0.1646,3/0.1797,4/0.1433,5/0.1054}{
+  \fill[sea] (\x,\y) circle[radius=2.3pt];
+}
+% 112D prefix gap (light markers): 256:0.01817, 512:0.01452, 768:0.01762, 1024:0.01548, 1536:0.01354, 2048:0.01122
+\foreach \x/\y in {0/0.1817,1/0.1452,2/0.1762,3/0.1548,4/0.1354,5/0.1122}{
+  \draw[sea,fill=white,line width=.8pt] (\x,\y) circle[radius=1.7pt];
+}
+\node[anchor=west,ink!75] at (5.08,0.174) {$56D$};
+\node[anchor=west,sea] at (5.08,0.105) {\textbf{$112D$}};
+\end{tikzpicture}
+\end{center}
+\figcap{4}{Three-seed mean validation gap against paired full Dense on WikiText-103 raw
+across $D=256$--$2048$ without retuning (\texttt{fg26}, \texttt{fw26}). Solid circles show
+tail gaps and open circles show prefix gaps for $112D$; labels below $D$ show the $112D$
+FFN parameter share $5m/(4D)$, falling from $54.7\%$ to $6.8\%$ ($14.6\times$ reduction).}
+{WikiText-103 raw における全結合対照との3シード平均検証差（$D=256$～$2048$、再調整なし、\texttt{fg26}・\texttt{fw26}）。$112D$ の黒丸は末尾差、白丸は先頭差を示し、幅の下の割合は FFN 変数比 $5m/(4D)$（$54.7\%$ から $6.8\%$、$14.6$ 倍削減）である。}

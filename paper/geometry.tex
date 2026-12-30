@@ -1,67 +1,70 @@
-\parttitle{From atom coordinates to weight geometry}{Atom の座標と重み行列の幾何}\label{sec:geometry}
-\bi{A change of location has no effect when its amplitude is zero. To quantify this dependence,
-store the center as $z=\nu_n t$ with $\nu_n^2=\pi^2(1-n^{-2})/3$. This is the mean
-squared angular frequency of the grid. Write $u=u_n(z/\nu_n,\theta)$.}
-{振幅がゼロのとき位置を変えても重みは動かない。この依存性を定量化するため、
-格子上の角周波数の二乗平均を $\nu_n^2=\pi^2(1-n^{-2})/3$ とし、中心を $z=\nu_n t$ として保持する。
-以下 $u=u_n(z/\nu_n,\theta)$ と書く。}
+\parttitle{Cone-frame geometry and local orthogonality}{円錐フレーム幾何と局所直交性}\label{sec:geometry}
+\bi{A single Split Fourier atom has the rank-one cone form $W_r(a_r,\xi_r)=a_r M(\xi_r)$,
+where $M(\xi_r)=u_{n_o}(z_o/\nu_{n_o},\theta_o)u_{n_i}(z_i/\nu_{n_i},\theta_i)\T\in\R^{n_o\times n_i}$
+has unit Frobenius norm, $\xi_r=(z_o,\theta_o,z_i,\theta_i)$, and
+$\nu_n^2=\pi^2(1-n^{-2})/3$ is the mean squared angular frequency on the grid.
+In raw coordinates, a shift in $\xi_r$ moves $W_r$ in proportion to $a_r$ and vanishes at
+$a_r=0$. Factoring out the diagonal amplitude-and-frequency scale exposes a globally
+smooth orthonormal frame.}
+{単一の Split Fourier Atom はランク1円錐形 $W_r(a_r,\xi_r)=a_r M(\xi_r)$ を持つ。ここで
+$M(\xi_r)=u_{n_o}(z_o/\nu_{n_o},\theta_o)u_{n_i}(z_i/\nu_{n_i},\theta_i)\T\in\R^{n_o\times n_i}$
+は単位フロベニウスノルムを持ち、$\xi_r=(z_o,\theta_o,z_i,\theta_i)$、
+$\nu_n^2=\pi^2(1-n^{-2})/3$ は格子上の角周波数の二乗平均である。
+生の座標では $\xi_r$ の変位が重みに及ぼす影響は $a_r$ に比例し $a_r=0$ で消失する。
+振幅と周波数の対角尺度を括り出すと、大域的に滑らかな正規直交フレームが現れる。}
 
-\topic{Proposition 4. Local orthogonality.}{命題4　局所直交性}
-\bi{The three vectors $u,\partial_z u,\partial_\theta u$ are mutually orthogonal.
-Their squared norms are $1,q_n(\theta),1$, respectively, with}
-{三つのベクトル $u,\partial_z u,\partial_\theta u$ は互いに直交する。二乗ノルムは順に $1,q_n(\theta),1$ であり、}
+\strip{\textbf{\bi{Lemma 1. Global $C^\infty$ orthonormal cone frame.}{補題1　大域的 $C^\infty$ 正規直交円錐フレーム}}\quad
+\bi{For each axis width $n\ge4$ divisible by $4$ and angle $\theta\in\R$, the vectors
+$u,\partial_z u,\partial_\theta u\in\R^n$ are mutually orthogonal with squared norms
+$1,q_n(\theta),1$, where}
+{4の倍数である各軸幅 $n\ge4$ と角度 $\theta\in\R$ に対し、三つのベクトル
+$u,\partial_z u,\partial_\theta u\in\R^n$ は互いに直交し、二乗ノルムは順に
+$1,q_n(\theta),1$ である。ここで}
 \begin{equation}
- q_n(\theta)=1-\frac{3n^2}{4(n^2-1)}\sin(2\theta).
+ q_n(\theta)=1-\frac{3n^2}{4(n^2-1)}\sin(2\theta)
+ \in\begin{cases}
+  [\tfrac{1}{5},\tfrac{9}{5}] & (n=4),\\
+  [\tfrac{5}{21},\tfrac{37}{21}] & (n\ge8).
+ \end{cases}
  \label{eq:q}
 \end{equation}
-\bi{The first two orthogonality identities follow by differentiating $\|u\|^2=1$.
-The center derivative multiplies the spectrum by an imaginary odd factor, while the
-angle derivative changes the real gains. Their inner product cancels in pairs.
-Squaring the angle derivative exchanges the band energies. For the center derivative,
-the gain squared is $1+s_\omega\sin(2\theta)$. Summing the squared frequencies gives}
-{最初の二つの直交関係は $\|u\|^2=1$ を微分して得る。中心微分はスペクトルに純虚数の奇関数を掛け、角度微分は実数の利得を変えるため、内積は共役対ごとに消える。
-角度微分では二帯域のエネルギーが入れ替わる。中心微分では利得の二乗が $1+s_\omega\sin(2\theta)$ となり、周波数の二乗和は次の値になる。}
-\[
- \sum_{\Omega_n}\omega^2=\frac{n(n^2-1)}{12},\qquad
- \sum_{\Omega_n}s_\omega\omega^2=-\frac{n^3}{16}.
-\]
-\bi{Substitution yields~\eqref{eq:q}. For $p=(a,z_o,\theta_o,z_i,\theta_i)$ let $J_r$ be the
-Jacobian of one vectorized term in~\eqref{eq:matrix}. Outer products preserve the orthogonality, so}
-{両者の比から式\eqref{eq:q}を得る。$p=(a,z_o,\theta_o,z_i,\theta_i)$ に関し、式\eqref{eq:matrix}の一項をベクトル化したヤコビアンを $J_r$ とする。外積でも直交性が保たれるため、}
+\bi{Consequently, the vectorized single-atom Jacobian $J_r=\partial\operatorname{vec}(W_r)/\partial(a_r,\xi_r)\in\R^{N\times 5}$
+($N=n_on_i$) factors globally—including at $a_r=0$—as}
+{従って、単一 Atom のベクトル化ヤコビアン $J_r=\partial\operatorname{vec}(W_r)/\partial(a_r,\xi_r)\in\R^{N\times 5}$
+（$N=n_on_i$）は $a_r=0$ を含む大域で次のように分解される。}
 \begin{equation}
- J_r\T J_r=\diag\!\left(1,a^2q_{n_o}(\theta_o),a^2,a^2q_{n_i}(\theta_i),a^2\right).
- \label{eq:metric}
+ J_r(a_r,\xi_r)=U_r(\xi_r)\,S_r(a_r,\xi_r),
+ \qquad
+ U_r(\xi_r)\T U_r(\xi_r)=I_5,
+ \label{eq:cone_frame}
 \end{equation}
+\bi{with $S_r(a_r,\xi_r)=\diag\!\big(1,a_r\sqrt{q_{n_o}(\theta_o)},a_r,a_r\sqrt{q_{n_i}(\theta_i)},a_r\big)$
+and $Q_r(\xi_r)=\diag\!\big(q_{n_o}(\theta_o),1,q_{n_i}(\theta_i),1\big)\succ 0$ everywhere.
+Moreover, every column of $U_r(\xi_r)$ is a $C^\infty$ unit-Frobenius rank-one matrix
+($h u_i\T$ or $u_o k\T$).}
+{ここで $S_r(a_r,\xi_r)=\diag\!\big(1,a_r\sqrt{q_{n_o}(\theta_o)},a_r,a_r\sqrt{q_{n_i}(\theta_i)},a_r\big)$、
+$Q_r(\xi_r)=\diag\!\big(q_{n_o}(\theta_o),1,q_{n_i}(\theta_i),1\big)\succ 0$ である。
+さらに $U_r(\xi_r)$ の全5列は $C^\infty$ 級の単位フロベニウスノルム・ランク1行列（$h u_i\T$ または $u_o k\T$）である。}}
 
-\bi{At $\theta_o=\theta_i=0$ the four location and angle entries all equal $a^2$.
-With $A$ distinct integer sites and $|a|=\sqrt{n_o/(3A)}$, the initial matrix satisfies
-$\|W\|_F^2=n_o/3$ exactly by orthogonality.}
-{$\theta_o=\theta_i=0$ では位置と角度の4成分がすべて $a^2$ となる。
-異なる $A$ 個の整数格子点に $|a|=\sqrt{n_o/(3A)}$ で初期化すると、直交性から厳密に $\|W\|_F^2=n_o/3$ となる。}
+\topic{Proof.}{証明}
+\bi{Differentiating $\|u\|_2^2=1$ yields $u\perp\partial_z u$ and $u\perp\partial_\theta u$.
+In the half-integer spectrum $\Omega_n$, $\partial_z u$ multiplies Fourier modes by an odd
+imaginary factor while $\partial_\theta u$ adjusts real band gains, so
+$\langle\partial_z u,\partial_\theta u\rangle=0$ by conjugate pairing. Squaring the angle
+derivative swaps the two half-band energies ($\|\partial_\theta u\|_2^2=1$). For
+$\partial_z u$, the squared gain is $1+s_\omega\sin(2\theta)$; combining
+$\sum_{\Omega_n}\omega^2=n(n^2-1)/12$ and $\sum_{\Omega_n}s_\omega\omega^2=-n^3/16$
+yields~\eqref{eq:q}. Because $3n^2/(4(n^2-1))$ decreases monotonically in $n$, its values
+at $n=4$ ($4/5$) and $n=8$ ($16/21$) establish the uniform positive lower bounds. Outer
+products preserve orthogonality and rank one, giving~\eqref{eq:cone_frame}.}
+{$\|u\|_2^2=1$ の微分から $u\perp\partial_z u,\ u\perp\partial_\theta u$ を得る。
+半整数スペクトル $\Omega_n$ 上で $\partial_z u$ は純虚数の奇因子を掛け、$\partial_\theta u$ は実数帯域利得を変えるため、共役対の相殺により $\langle\partial_z u,\partial_\theta u\rangle=0$ となる。角度微分では二帯域エネルギーが入れ替わり $\|\partial_\theta u\|_2^2=1$。中心微分では利得の二乗が $1+s_\omega\sin(2\theta)$ であり、$\sum_{\Omega_n}\omega^2=n(n^2-1)/12$ と $\sum_{\Omega_n}s_\omega\omega^2=-n^3/16$ の比から式\eqref{eq:q}が従う。$3n^2/(4(n^2-1))$ は $n$ に関し単調減少なので $n=4$（$4/5$）および $n=8$（$16/21$）での値から一様な正の下界を得る。外積は直交性とランク1を保つため式\eqref{eq:cone_frame}が成り立つ。}
 
-\topic{Which movement should be penalized?}{どの変位にコストを課すか}
-\bi{Let $p$ now collect the entire table, $J=[J_1\,\cdots\,J_A]$ and $d=(d_1,\ldots,d_A)$.
-For a fixed table, Taylor expansion yields
-$\|W(p+d)-W(p)\|_F^2=d\T Gd+O(\|d\|^3)$ with $G=J\T J$.
-We keep the diagonal blocks $P=\operatorname{blockdiag}_r(J_r\T J_r)$, so}
-{ここからは $p$ を全 Atom の座標、$J=[J_1\,\cdots\,J_A]$、$d=(d_1,\ldots,d_A)$ とする。
-固定した $p$ でテイラー展開すると、$G=J\T J$ に対して
-$\|W(p+d)-W(p)\|_F^2=d\T Gd+O(\|d\|^3)$ となる。
-対角ブロック $P=\operatorname{blockdiag}_r(J_r\T J_r)$ を残すと、}
-\begin{equation}
- d\T Gd=\underbrace{\sum_r\|J_r d_r\|^2}_{d\T P d}
-       +2\sum_{r<s}\langle J_r d_r,J_s d_s\rangle .
- \label{eq:cross}
-\end{equation}
-\bi{The first term is exact for the linearized motion of the individual atoms. An equivalent
-interpretation is $\E_\xi\|\sum_r \xi_rJ_r d_r\|^2=d\T P d$ for independent uniform
-signs $\xi_r$. This identity introduces no randomness into training.}
-{第1項は各 Atom を個別に線形化した変位の二乗和に厳密に等しい。
-独立に等確率で正負を取る符号 $\xi_r$ に対して $\E_\xi\|\sum_r \xi_rJ_r d_r\|^2=d\T P d$ とも書ける。
-学習時に符号をサンプリングする必要はない。}
-
-\bi{For two identical atoms, opposite amplitude increments cancel and equal increments
-reinforce. In the two cases $d\T Gd$ is zero and twice $d\T Pd$, respectively.
-The diagonal approximation can err in either direction, even for arbitrarily small steps.}
-{同一の二つの Atom に大きさの等しい振幅更新を与えると、逆向きなら打ち消し合い、同じ向きなら強め合う。
-$d\T Gd$ はそれぞれゼロと $d\T Pd$ の2倍になる。微小な更新でも対角近似は過大にも過小にもなり得る。}
+\topic{Why raw coordinate Adam distorts the cone.}{生座標 Adam が円錐を歪める理由}
+\bi{In raw coordinates, $J_r\T J_r=S_r^2$ shrinks the four geometric entries as $a_r^2$.
+When an optimizer stores moments in raw coordinates, amplitude shrinkage causes
+$a_r$-dependent step distortion, requires empirical movement penalties $K>0$, and forces
+singularity guards ($1/a_r$ clipping) in moment transport. Working directly in the
+orthonormal tangent frame $U_r(\xi_r)$ removes all three artifacts at once: the ambient
+metric pulled back to $U_r$ is identically $I_5$ regardless of $a_r$ or $\theta$.}
+{生の座標では $J_r\T J_r=S_r^2$ の幾何4成分が $a_r^2$ で縮小する。生座標にモーメントを蓄える最適化器は、振幅縮小に伴う歩幅歪み、経験的ペナルティ $K>0$、および輸送時の特異点保護（$1/a_r$ クリップ）を必要とした。正規直交接フレーム $U_r(\xi_r)$ 上で直接最適化すれば、$a_r,\theta$ によらず引き戻し計量が恒等的に $I_5$ となり、これら三つの対症療法が同時に消滅する。}

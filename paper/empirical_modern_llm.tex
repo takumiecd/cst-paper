@@ -1,0 +1,174 @@
+\parttitle{Modern All-CST Transformer: CompleteP, scaling ladder and long horizon}{現代的全層 CST Transformer：CompleteP・スケーリングラダー・長期学習}\label{sec:modern_llm}
+\bi{We evaluate a modern pre-norm decoder combining RoPE~\cite{rope}, RMSNorm~\cite{rmsnorm},
+QK-Norm, GQA~\cite{gqa} and SwiGLU~\cite{swiglu} on GPT-2 BPE shards of
+FineWeb-Edu~\cite{fineweb} (disjoint validation shard, context 1024, batch 32,768 tok/step,
+1,000 updates = 32.8M tokens unless noted, \texttt{seed=42}). All Attention ($Q,K,V,O$ at
+$28D$, GQA $K,V$ at $28d_{\rm kv}$) and SwiGLU FFN (\texttt{gate/up/down} at $112D$)
+projections use \texttt{CSTLinear} trained with Algorithm~1
+(\texttt{orthonormal\_frame=True}, $K=0$, exact $\eta=\kappa\,\eta_D$, matched decoupled
+amplitude weight decay). Every number below is audited from locally SHA256-verified
+\texttt{summary.json} records; mismatched validation slices ($524\text{k}$ vs.\ $1.05\text{M}$
+tokens) and multi-epoch vs.\ 1-epoch regimes are strictly separated.}
+{RoPE~\cite{rope}・RMSNorm~\cite{rmsnorm}・QK-Norm・GQA~\cite{gqa}・SwiGLU~\cite{swiglu} を備える現代的復号器を FineWeb-Edu~\cite{fineweb}（GPT-2 BPE、文書非重複検証、文脈長 1024、32,768 tok/step、特記なき限り 1,000 更新 = 32.8M トークン、\texttt{seed=42}）で評価した。Attention（$Q,K,V,O$ 各 $28D$、GQA $K,V$ は $28d_{\rm kv}$）と SwiGLU（$112D$）の全線形層を \texttt{CSTLinear} で置換し、アルゴリズム1（\texttt{orthonormal\_frame=True}・$K=0$・厳密 $\eta=\kappa\,\eta_D$・一致分離振幅減衰）で学習した。以下の全数値はローカルで SHA256 照合済みの \texttt{summary.json} に基づき、検証トークン数（$524\text{k}$ 対 $1.05\text{M}$）や 1-Epoch 対多周回を厳格に区別して報告する。}
+
+\topic{1. Shared LR optimum, 3-seed statistics, Low-Rank and Frozen-$\xi$ at $D{=}512,\ L{=}8$ (A100, 1.05M val).}{1.~$D{=}512,\ L{=}8$ の共通最適学習率・3 シード・低ランク・位置固定検証（A100・1.05M 検証）}
+\bi{Sweeping $\eta_D\in\{6,9,12,18,24\}\times 10^{-4}$ with external branch scale $s_8=0.25$
+and exact $\eta=\kappa\,\eta_D$ ($c=1,K=0$) shows that Full Dense ($27.3\text{M}$ BB) and
+$2.97\times$-compressed All-CST ($9.18\text{M}$ BB) share the \emph{exact same} global
+optimum at $\eta_{\rm ref}=1.8\times 10^{-3}$ (both turning upward at $2.4\times 10^{-3}$),
+recovering \textbf{76.8\%} of the Thin-to-Full gap with \textbf{0.00\%} collapsed atoms
+($|a|<10^{-2}$). Replicating at $\eta_{\rm ref}=1.8\times 10^{-3}$ with FP32 residual
+accumulation across three independent seeds (\texttt{42/43/44}) confirms All-CST
+($\mathbf{4.9278\pm 0.0182}$, half the seed variance) beats exact-budget Thin-Dense
+($4.9531\pm 0.0440$) on \textbf{3/3 seeds} (mean $-0.0253$), while Full Dense scores
+$4.8722\pm 0.0387$. Against matched-budget baselines on \texttt{seed=42} (FP32 residual,
+All-CST $\mathbf{4.9418}$), All-CST beats a 3-LR-tuned factorized Low-Rank Transformer
+(best $\mathbf{5.0393}$ at $1.8\text{e-}3$; $5.0874$ at $1.2\text{e-}3$, $5.0510$ at
+$2.4\text{e-}3$) by $\mathbf{-0.0975}$ CE and beats Frozen-$\xi$ CST ($5.0285$ at $s{=}1$,
+$5.0298$ at $s{=}5$) by $\mathbf{-0.0867}$ CE, directly verifying continuous dictionary
+evolution.}
+{$\eta_D\in\{6,9,12,18,24\}\times10^{-4}$ を掃引すると、Full Dense（$27.3\text{M}$ BB）と $2.97\times$ 圧縮 All-CST（$9.18\text{M}$ BB）は\emph{厳密に同じ}大域最適点 $\eta_{\rm ref}=1.8\times10^{-3}$ を共有し（$2.4\times10^{-3}$ で双方反転）、崩壊 Atom \textbf{0.00\%} のまま同予算 Thin-Dense との差の \textbf{76.8\%} を回復した。FP32 残差累積・3 シード（\texttt{42/43/44}）再現でも All-CST（$\mathbf{4.9278\pm0.0182}$、シード分散は半減）は Thin-Dense（$4.9531\pm0.0440$）に \textbf{3/3 シード全勝}（平均 $-0.0253$、Full Dense $4.8722\pm0.0387$）した。さらに \texttt{seed=42}（FP32 残差・All-CST $\mathbf{4.9418}$）での同予算比較では、3 学習率掃引済み低ランク Transformer（最良 $5.0393$ @ $1.8\text{e-}3$）を $\mathbf{-0.0975}$ CE、位置・形状固定 CST（$5.0285$ / $5.0298$）を $\mathbf{-0.0867}$ CE 上回り、連続辞書進化の実効性を直接実証した。}
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.04}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+$\eta_D$ ($D{=}512,\ L{=}8$) & \bi{Full Dense}{全結合} & \bi{All-CST ($2.97\times$)}{全層 CST ($2.97\times$)} & \bi{Thin (eq.\ BB)}{同予算狭全結合} & \bi{Low-Rank}{同予算低ランク} & \bi{CST $-$ Thin}{対狭全結合}\\
+\midrule
+$6.0\times 10^{-4}$ & 5.1415 & 5.1595 & 5.2740 & --- & $-0.1145$\\
+$9.0\times 10^{-4}$ & 4.9929 & 5.0355 & 5.0966 & --- & $-0.0611$\\
+$1.2\times 10^{-3}$ & 4.9034 & 4.9579 & 5.0376 & 5.0874 & $-0.0797$\\
+$\mathbf{1.8\times 10^{-3}}$ \bi{(optimum)}{(最適)} & \textbf{4.9028} & \textbf{4.9237} & \textbf{4.9929} & \textbf{5.0393} & $\mathbf{-0.0692}$\\
+$2.4\times 10^{-3}$ & 4.9451 & 4.9588 & --- & 5.0510 & ---\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\topic{2. Depth double dissociation at $L{=}16$ ($3{\times}2$ causal matrix) and $L{=}32$ ($2{\times}2$, A100, Theorem~6).}{2.~$L{=}16$（$3{\times}2$ 因果行列）・$L{=}32$（$2{\times}2$）での深さ二重解離（A100・定理6）}
+\bi{Holding $D=512$ fixed with FP32 residual accumulation yields a decisive causal matrix
+between Depth-$\mu$P ($\alpha=0.5$, $\eta_D=1.273\text{e-}3$ at $L{=}16$, $9.0\text{e-}4$
+at $L{=}32$) and CompleteP ($\alpha=1.0$, $\eta_D=1.8\text{e-}3$, zero retuning):}
+{$D=512$ 固定・FP32 残差累積での Depth-$\mu$P（$\alpha=0.5$）対 CompleteP（$\alpha=1.0$、ノーチューン）の直接対決を示す。}
+\begin{center}
+\footnotesize\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{1.05}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+\bi{Depth}{深さ} & \bi{Rule}{規則} & \bi{All-CST ($2.97\times$)}{全層 CST ($2.97\times$)} & \bi{Full Dense ($1\times$)}{全結合 ($1\times$)} & \bi{Frozen-$\xi$ CST}{位置固定 CST} & \bi{CST $-$ Full}{対全結合}\\
+\midrule
+$L{=}16$ & Depth-$\mu$P ($\alpha{=}0.5$) & 4.9588 (142.4) & \textbf{4.9478} (140.9) & 5.0176 (151.0) & $+0.0110$\\
+$L{=}16$ & \textbf{CompleteP ($\alpha{=}1.0$)} & \textbf{4.8746} (\textbf{130.9}) & 4.8982 (134.1) & 4.9614 (142.8) & $\mathbf{-0.0236}$\\
+\midrule
+$L{=}32$ & Depth-$\mu$P ($\alpha{=}0.5$) & \textbf{5.1405} (170.8) & 5.1645 (174.9) & --- & $\mathbf{-0.0240}$\\
+$L{=}32$ & \textbf{CompleteP ($\alpha{=}1.0$)} & 4.9590 (142.5) & \textbf{4.9264} (137.9) & --- & $+0.0326$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\bi{At $L=16$, CompleteP lifts All-CST by $-0.0842$ ($1.70\times$ Dense's $-0.0496$ gain),
+flips Depth-$\mu$P's $+0.0110$ deficit into a $\mathbf{-0.0236}$ win over $2.97\times$-larger
+Full Dense, and widens the live-vs-frozen-$\xi$ dictionary-evolution advantage from
+$-0.0588$ to $\mathbf{-0.0868}$ (confirming Theorem~6's causal mechanism). At $L=32$
+($4\times$ depth), CompleteP improves All-CST by $\mathbf{-0.1815}$ ($4.9590$ vs.\ $5.1405$,
+$-28.34$ PPL) and Dense by $-0.2381$, keeping $\overline{|a|}=0.1893$ ($0.00\%$ tiny atoms,
+$<5\%$ frame RMS anisotropy across 7.34M atoms) vs.\ Depth-$\mu$P's $L^{-1/2}$-frozen
+$\overline{|a|}=0.1271$.}
+{$L=16$ では CompleteP が All-CST を $-0.0842$ 改善（Dense の $-0.0496$ の $1.70\times$）して Full Dense への $\mathbf{-0.0236}$ 逆転勝ちを生み、位置固定対照に対する辞書進化利得も $-0.0588$ から $\mathbf{-0.0868}$ へ拡大した（定理6の因果検証）。$L=32$ でも CompleteP は All-CST を $\mathbf{-0.1815}$（$-28.34$ PPL）、Dense を $-0.2381$ 改善し、$\overline{|a|}=0.1893$（崩壊 Atom $0.00\%$、フレーム等方性 5\% 以内）を維持した。}
+
+\topic{3. Zero-shot CompleteP + $\mu$P 4-scale ladder: $D{=}1024 \to 2\text{B} \to 4\text{B} \to 8\text{B}$ (PRO 6000 \& B300, 524k val).}{3.~CompleteP + $\mu$P ゼロ調整 4 規模ラダー：$D{=}1024 \to 2\text{B} \to 4\text{B} \to 8\text{B}$（PRO 6000・B300、524k 検証）}
+\bi{Transferring the single universal anchor $(\eta_{\rm ref}=1.8\times 10^{-3},\ \lambda_{\rm ref}=0.1)$
+with CompleteP ($\alpha=1.0$, FP32 residual) and Theorem~6's $\mu$P boundary scaling
+across four scales up to \textbf{8B ($23.20\times$ backbone reduction)} yields \textbf{4/4
+wins} over \emph{both} exact-backbone Thin-Dense and Full Dense without retuning:}
+{単一基準（$\eta_{\rm ref}=1.8\times10^{-3},\ \lambda_{\rm ref}=0.1$）の CompleteP（$\alpha=1.0$・FP32 残差）＋$\mu$P 境界層を $D=1024$ から \textbf{8B（$23.20\times$ 圧縮）} までの 4 規模へゼロ調整転移した結果、全 4 規模で同予算 Thin-Dense および Full Dense の双方に\textbf{4/4 全勝}した。}
+
+\input{../figures/scaling_ladder.tex}
+
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{2.6pt}\renewcommand{\arraystretch}{1.05}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+\bi{Scale (1k, 32.8M tok)}{規模 (1k, 32.8M tok)} & \bi{Arm / Precision}{構成 / 精度} & \bi{BB params}{BB 変数} & \bi{Val CE}{検証 CE} & \bi{PPL}{PPL} & \bi{vs.\ Full}{対全結合} & \bi{VRAM}{確保}\\
+\midrule
+$D{=}1024,\ L{=}12$ & \textbf{All-CST FP8} ($5.85\times$) & \textbf{25.8M} & \textbf{4.7386} & \textbf{114.27} & $\mathbf{-0.0135}$ & \textbf{24.3\,GiB}\\
+\texttt{PRO 6000} & Full Dense / Thin-Dense & 151.0M / 26.0M & 4.7521 / 4.8049 & 115.8 / 122.1 & $0.00 / +.053$ & 26.7 / 17.0\\
+\midrule
+2B ($D{=}2048,\ L{=}28$) & \textbf{All-CST FP8} ($11.70\times$) & \textbf{120.4M} & \textbf{4.6833} & \textbf{108.12} & $\mathbf{-0.0953}$ & \textbf{18.4\,GiB}\\
+\texttt{PRO 6000 / B300} & Full Dense ($1\times$ / $2\times$LR) & 1,409.3M & 4.7786 / 4.7295 & 118.9 / 113.2 & $0.00 / -.049$ & 37.2\,GiB\\
+ & Thin-BB / Thin-Tot & 120.4M / 185.8M & 4.8600 / 4.8652 & 129.0 / 129.7 & $+.081 / +.087$ & 30.5 / 35.8\\
+\midrule
+4B ($D{=}3072,\ L{=}32$) & \textbf{All-CST FP8} ($15.96\times$) & \textbf{201.9M} & \textbf{4.6834} & \textbf{108.13} & $\mathbf{-0.0457}$ & 109.6\,GiB$^*$\\
+\texttt{B300 SM103a} & \textbf{All-CST BF16} (exact parity) & \textbf{201.9M} & \textbf{4.6834} & \textbf{108.14} & $\mathbf{-0.0456}$ & 145.4\,GiB$^*$\\
+ & Full Dense / Thin-BB & 3,221.2M / 201.3M & 4.7290 / 4.8736 & 113.2 / 130.8 & $0.00 / +.145$ & 67.7 / 38.3\\
+\midrule
+8B ($D{=}4096,\ L{=}32$) & \textbf{All-CST FP8} ($23.20\times$) & \textbf{266.1M} & \textbf{4.6920} & \textbf{109.07} & $\mathbf{-0.0660}$ & \textbf{27.5\,GiB}\\
+\texttt{B300 SM103a} & Full Dense / Thin-BB & 6,174.0M / 310.4M & 4.7580 / 4.8546 & 116.5 / 128.3 & $0.00 / +.097$ & 118.9 / 46.1\\
+\bottomrule
+\end{tabular*}
+\end{center}
+{\scriptsize\bi{$^*$4B All-CST ran without gradient checkpointing (\texttt{gc=OFF}; $69.7\,\text{GiB}$ at \texttt{mb=16} post-optimization), whereas 4B/8B Full Dense required \texttt{gc=ON}. On 2B, even doubling Full Dense's LR ($3.6\text{e-}3$, $4.7295$) still leaves untuned $1.8\text{e-}3$ All-CST ahead by $-0.0462$ CE ($-5.11$ PPL). On 4B, dynamic spectral FP8 matches BF16 within $0.00008$ CE ($4.68335$ vs.\ $4.68343$). Checkpoint autopsies confirm $0.00025\%$ (4B, $40.4\text{M}$ atoms, $\overline{|a|}=0.1570$) and $0.00014\%$ (8B, $53.2\text{M}$ atoms, $\overline{|a|}=0.1666$) tiny atoms.}
+{$^*$4B 全層 CST は勾配チェックポイントなし実行（最適化後 \texttt{mb=16} で $69.7\,\text{GiB}$）、4B/8B 全結合は \texttt{gc=ON}。2B で全結合の学習率を 2 倍（$3.6\text{e-}3$・$4.7295$）にしても無調整の全層 CST が $-0.0462$ CE 勝利。4B の動的スペクトル FP8 は BF16 と $0.00008$ CE 差で完全一致（$4.68335$ 対 $4.68343$）。チェックポイント解剖では 4B（4,037万 Atom・$\overline{|a|}=0.1570$）で $0.00025\%$、8B（5,322万 Atom・$\overline{|a|}=0.1666$）で $0.00014\%$ と崩壊 Atom は実質ゼロであった。}}
+
+\topic{4. Pure 1-epoch long horizon (5,000 updates = 163.8M tok): Langevin cooling, schedule, and capacity frontier.}{4.~純粋 1-Epoch 長期学習（5,000 更新 = 163.8M tok）：ランジュバン冷却・スケジュール・容量フロンティア}
+\bi{To separate optimization dynamics from parametric capacity without multi-epoch
+memorization (which distorted earlier 35M-token 4.68-epoch runs by $+0.24$ CE on Dense),
+we train \texttt{pilot1024} for 5,000 updates ($163.8\text{M}$ fresh tokens = $0.655$ epochs
+on $250\text{M}$-token FineWeb-Edu, identical $524\text{k}$ validation shard):}
+{多周回過学習（旧 35M トークン 4.68 周では Dense の検証 CE が $+0.24$ 歪んだ）を排除し、最適化動態とパラメータ容量限界を切り分けるため、250M トークンの純粋 1-Epoch データで \texttt{pilot1024} の 5,000 更新（$163.8\text{M}$ tok = $0.655$ Epoch、同一 $524\text{k}$ 検証シャード）を計測した。}
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{2.8pt}\renewcommand{\arraystretch}{1.05}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\bi{Arm (\texttt{pilot1024}, 5k pure 1-epoch, 524k val)}{構成（\texttt{pilot1024}, 5k 純粋 1-Epoch）} & \bi{BB params}{BB 変数} & \bi{Step 500}{500歩} & \bi{Step 1000}{1000歩} & \bi{Step 3000}{3000歩} & \bi{Step 5000}{最終5000歩} & \bi{Final $|a|$}{最終$|a|$}\\
+\midrule
+Full Dense ($1.00\times$, cosine $0.1$) & 151.0M & 5.3269 & 4.6392 & 3.9369 & \textbf{3.7032} (40.58) & ---\\
+Full Dense ($1.00\times$, deep cooldown $0.01$) & 151.0M & 5.3269 & 4.6351 & 3.9246 & 3.7148 (41.05) & ---\\
+\textbf{All-CST $2\times$ atoms} ($2.93\times$, $c{=}0.5$) & \textbf{51.6M} & 5.2886 & \textbf{4.6053} & \textbf{4.0036} & \textbf{3.7962} (44.53) & 0.1037\\
+Thin-Dense (eq.\ BB to $1\times$ CST) & 26.0M & 5.3728 & 4.7013 & 4.0777 & \textbf{3.8697} (47.93) & ---\\
+\textbf{All-CST $1\times$} ($5.85\times$, $c{=}0.5$, cosine $0.1$) & 25.8M & \textbf{5.2743} & 4.6624 & \textbf{4.0717} & \textbf{3.8715} (48.01) & 0.1985\\
+All-CST $1\times$ ($5.85\times$, $c{=}0.5$, cooldown $0.01$) & 25.8M & 5.2721 & 4.6420 & 4.0571 & 3.8726 (48.07) & 0.1965\\
+All-CST $1\times$ ($5.85\times$, $c{=}0.4$, cosine $0.1$) & 25.8M & 5.2769 & 4.6760 & 4.0801 & 3.8779 (48.32) & 0.1636\\
+All-CST $1\times$ ($5.85\times$, uncooled $c{=}1.0$) & 25.8M & 5.3055 & 4.6712 & 4.0899 & 3.8874 (48.79) & 0.3854\\
+All-CST $1\times$ ($5.85\times$, norm-cooled \texttt{norm\_sqrt}) & 25.8M & 5.2890 & \textbf{4.6403} & 4.0736 & 3.8901 (48.91) & 0.2781\\
+All-CST $1\times$ ($5.85\times$, constant LR $1.0$, no decay) & 25.8M & 5.2849 & 4.6937 & 4.1897 & 4.0491 (57.34) & 0.2735\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\bi{Three clean conclusions emerge. (i)~\emph{Thermal/centrifugal control works}: moderating
+$c=1.0\to 0.5$ caps $|a|$ at $0.199$ (vs.\ $0.385$), beats Full Dense at step 500 ($-0.0526$),
+beats Thin-Dense at steps 500--4,000, and matches Thin-Dense at 5,000 updates ($3.8715$ vs.\
+$3.8697$), while horizon-free \texttt{norm\_sqrt} ties Full Dense at step 1,000 ($4.6403$
+vs.\ $4.6392$, $\text{lr\_mult}=0.946$). (ii)~\emph{Cosine decay remains essential}:
+removing decay (\texttt{min\_lr=1.0}) leaves a $+0.1776$ CE noise floor ($4.0491$ vs.\
+$3.8715$). (iii)~\emph{Parametric capacity governs the converged gap to $5.85\times$-larger
+Dense}: at $6.35$ tokens per backbone parameter, $25.8\text{M}$ All-CST and $26.0\text{M}$
+Thin-Dense converge to the same parametric ceiling ($3.87$ CE), whereas doubling atoms to
+$51.6\text{M}$ ($2.93\times$ compression, still $34\%$ of Dense) drops final CE to
+$\mathbf{3.7962}$ (recovering $44\%$ of the Thin-to-Full gap while beating Full Dense by
+$-0.0339$ at step 1,000).}
+{三つの明確な結論が得られた。(i)~\emph{過熱・遠心制御の実効性}：$c=1.0\to0.5$ により $|a|$ を $0.199$（対 $0.385$）に抑え、Step 500 で Full Dense を $-0.0526$ 上回り、Step 500--4,000 全区間で Thin-Dense に先行して最終 5,000 更新で Thin-Dense と互角（$3.8715$ 対 $3.8697$）に並んだ。自由変数ゼロの \texttt{norm\_sqrt} も高 LR の Step 1,000 で Full Dense と同点（$4.6403$ 対 $4.6392$）を達成した。(ii)~\emph{Cosine 減衰の必須性}：減衰なしの定数学習率（\texttt{min\_lr=1.0}）は $+0.1776$ CE のノイズ床（$4.0491$）を残す。(iii)~\emph{収束極限における容量則}：$6.35\,\text{tok/BB-param}$ の領域では $25.8\text{M}$ All-CST と $26.0\text{M}$ Thin-Dense が同じ容量天井（$3.87$ CE）に収束する一方、Atom を 2 倍の $51.6\text{M}$（$2.93\times$ 圧縮、Dense の $34\%$）にすると最終 CE が $\mathbf{3.7962}$ まで低下し（Step 1,000 では Full Dense に $-0.0339$ 勝）、Thin--Full 差の $44\%$ を滑らかに回収した。}
+
+\topic{5. Flagship 8B pure 1-epoch 3,000-step head-to-head (98.3M tok, B300 SM103a).}{5.~8B 純粋 1-Epoch 3,000 更新直接対決（98.3M tok・B300 SM103a）}
+\bi{Transferring the exact cooled recipe ($c=0.50$, $\beta_2=0.95$, cosine $0.1$) zero-shot
+to \textbf{8B} ($D{=}4096,\ L{=}32$, $266.1\text{M}$ vs.\ $6{,}174\text{M}$ BB =
+$23.20\times$ reduction; $0.37\,\text{tok/BB-param}$ at $98.3\text{M}$ tokens) with
+\texttt{gc=OFF} confirms both $\mu$P scale invariance ($\overline{|a|}=0.1562$ at step 1k,
+peaking at $0.1738$ at 2k, cooling to $0.1722$ at 3k) and sustained large-scale advantage:}
+{同じ冷却設定（$c=0.50$・$\beta_2=0.95$・Cosine $0.1$）を \textbf{8B}（$D{=}4096,\ L{=}32$、BB $266.1\text{M}$ 対 $6{,}174\text{M}$ = $23.20\times$ 圧縮、$98.3\text{M}$ tok で $0.37\,\text{tok/BB-param}$）へゼロ調整転移し \texttt{gc=OFF} で直接対決した結果、$\mu$P 振幅不変性（Step 1k で $\overline{|a|}=0.1562$、2k で $0.1738$、3k で $0.1722$ と完全有界）と大規模領域での持続的優位を確認した。}
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{2.4pt}\renewcommand{\arraystretch}{1.05}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+\bi{8B Arm (pure 1-ep, 524k val)}{8B 構成 (純粋1-Ep)} & \bi{Step 500}{500歩} & \bi{Step 1000}{1000歩} & \bi{Step 1500}{1500歩} & \bi{Step 2000}{2000歩} & \bi{Step 2250}{2250歩} & \bi{Step 2500}{2500歩} & \bi{Step 3000}{最終3000歩} & \bi{Throughput}{速度}\\
+\midrule
+Full Dense BF16 (\texttt{gc=ON}) & 5.3533 & 4.6086 & 4.2387 & 4.0343 & 3.9197 & \textbf{3.8605} & \textbf{3.7826} (43.93) & 18.12k tok/s\\
+\textbf{All-CST FP8} ($23.2\times$, \texttt{gc=OFF}) & \textbf{5.1843} & \textbf{4.4569} & \textbf{4.1655} & \textbf{4.0135} & \textbf{3.9132} & 3.8634 & 3.7976 (44.59) & \textbf{21.19k tok/s}\\
+\midrule
+\bi{$\Delta$ (All-CST $-$ Dense)}{差 (CST $-$ 全結合)} & $\mathbf{-0.1691}$ & $\mathbf{-0.1517}$ & $\mathbf{-0.0732}$ & $\mathbf{-0.0208}$ & $\mathbf{-0.0065}$ & $+0.0029$ & $+0.0150$ & $\mathbf{1.17\times}$ \bi{faster}{高速}\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\bi{8B All-CST FP8 leads $23.2\times$-larger 8B Full Dense through 2,250 updates ($73.7\text{M}$
+fresh tokens, peaking at $-0.2155$ CE at step 750 and $-0.1517$ CE at step 1,000), finishes
+3,000 updates within $+0.0150$ CE ($+0.66$ PPL) while running $1.17\times$ faster
+($1{,}546.6$ vs.\ $1{,}808.2\,\text{ms/step}$, $77.3$ vs.\ $90.4\,\text{min}$), and
+leads by $\approx 0.05$ CE at equal wall-clock time ($77.3\,\text{min}$, where Dense is at
+step $\approx 2{,}566$, $\text{CE}\approx 3.849$).}
+{8B 全層 CST FP8 は $23.2\times$ 大規模な 8B 全結合に対し 2,250 更新（$73.7\text{M}$ トークン）まで一貫して先行し（Step 750 で $-0.2155$・Step 1,000 で $-0.1517$ CE）、3,000 更新でも $+0.0150$ CE（$+0.66$ PPL）の僅差に肉薄しつつ $1.17\times$ 高速に完走（$77.3$ 対 $90.4$ 分）した。同一経過時間（$77.3$ 分、Dense は約 2,566 更新・$\text{CE}\approx 3.849$）では全層 CST が約 $0.05$ CE 上回る。}

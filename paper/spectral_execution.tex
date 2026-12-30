@@ -1,0 +1,117 @@
+\parttitle{Spectral execution and single-GPU memory}{スペクトル実行と単一 GPU メモリ}\label{sec:systems}
+\bi{Materializing $W\in\R^{n_o\times n_i}$ in space and saving it for backpropagation
+destroys the linear parameter advantage at large widths. Because every factor~\eqref{eq:wave}
+is band-structured on $\Omega_n$, matrix multiplication moves directly into an orthonormal
+half-frequency basis.}
+{重み行列 $W\in\R^{n_o\times n_i}$ を空間領域に展開して逆伝播用に保持すると、広幅での線形パラメータ利点が失われる。
+式\eqref{eq:wave}の各因子は $\Omega_n$ 上の周波数構造を持つため、行列積は正規直交な半整数周波数基底へ直接移せる。}
+
+\strip{\textbf{\bi{Proposition 8. Real orthonormal spectral equivalence.}{命題8　実正規直交スペクトル等価性}}\quad
+\bi{Let $\Omega_n^+=\{\tfrac12,\tfrac32,\ldots,\tfrac{n-1}2\}$ and form $O_n\in\R^{n\times n}$
+with paired rows $c_{\omega,j}=\sqrt{2/n}\cos(2\pi\omega j/n)$ and
+$s_{\omega,j}=\sqrt{2/n}\sin(2\pi\omega j/n)$ for $\omega\in\Omega_n^+$. Then $O_n\T O_n=I_n$,
+and for any Split Fourier matrix $W$ and input batch $X\in\R^{n_i\times B}$,}
+{$\Omega_n^+=\{\tfrac12,\tfrac32,\ldots,\tfrac{n-1}2\}$ とし、各 $\omega\in\Omega_n^+$ に
+$c_{\omega,j}=\sqrt{2/n}\cos(2\pi\omega j/n)$、$s_{\omega,j}=\sqrt{2/n}\sin(2\pi\omega j/n)$ の二行を並べた行列を $O_n\in\R^{n\times n}$ とおく。
+このとき $O_n\T O_n=I_n$ であり、任意の Split Fourier 行列 $W$ と入力 $X\in\R^{n_i\times B}$ に対し、}
+\begin{equation}
+ WX = O_{n_o}\T\!\big(\widehat W\,(O_{n_i}X)\big),\qquad
+ \widehat W=O_{n_o}WO_{n_i}\T,\qquad
+ \|\widehat W\|_F=\|W\|_F,\quad \|O_{n_i}X\|_F=\|X\|_F .
+ \label{eq:spectral}
+\end{equation}}
+\bi{Indeed, $2\omega$ is odd and non-zero modulo $n$, so all cosine and sine rows are
+mutually orthogonal with unit norm. In this basis,
+$(O_n u_n(t,\theta))_{\omega,\cos}=\sqrt{2/n}(\cos\theta+s_\omega\sin\theta)\cos(2\pi\omega t/n)$
+(and $\sin$ for the paired row). Thus $\widehat W$ is a finite sum of $A$ rank-one
+trigonometric terms evaluated on an $n_o/2\times n_i/2$ grid.}
+{実際 $2\omega$ は $n$ を法としてゼロでない奇数なので、余弦・正弦の全行は単位長かつ互いに直交する。
+この基底では $(O_n u_n(t,\theta))_{\omega,\cos}=\sqrt{2/n}(\cos\theta+s_\omega\sin\theta)\cos(2\pi\omega t/n)$（対の行は $\sin$）となり、$\widehat W$ は $n_o/2\times n_i/2$ 格子上の $A$ 個の階数1三角関数項の和となる。}
+
+\topic{Single-pass NUFFT synthesis and zero-$\widehat W$ streaming.}{単一パス NUFFT 合成と重み非保持実行}
+\bi{Evaluating $\widehat W$ via a Type-1 NUFFT spreads atoms with a short Gaussian window
+onto a $3/2$-oversampled grid ($3n/4$ real points per axis), applies pruned single-pass
+shared-memory mixed-radix FFTs ($\le 99\,\text{KiB}$ opt-in SMEM for $n\le 16384$), and
+deconvolves~\cite{nufft}. In the \texttt{noretain} path, $\widehat W$ is discarded after the
+forward GEMM and recomputed during the backward pass, so saved autograd state scales only
+with the spectral input $\widehat X=O_{n_i}X$.}
+{第1種 NUFFT では短いガウス窓で Atom を $3/2$ 倍過標本化格子（軸あたり $3n/4$ 実点）に拡散し、$n\le 16384$ まで単一パス共有メモリ混合基数 FFT（$\le 99\,\text{KiB}$）と逆畳み込みで $\widehat W$ を合成する~\cite{nufft}。
+\texttt{noretain} 経路では順伝播の行列積後に $\widehat W$ を破棄して逆伝播で再合成するため、保存状態はスペクトル入力 $\widehat X=O_{n_i}X$ のみとなる。}
+
+\topic{Orthonormal-basis FP8 spectral GEMM.}{正規直交基底上の FP8 スペクトル行列積}
+\bi{Because $O_n$ is orthogonal and dense, multiplying in the spectral basis naturally
+delocalizes spatial channel outliers before quantization, providing an orthogonal-rotation
+benefit akin to QuaRot~\cite{quarot} with no extra transform. The SM89/SM120a path quantizes
+only GEMM operands ($\widehat W,\widehat X,\widehat{\mathrm dY}$) to 1-byte
+\texttt{float8\_e4m3fn} with device-resident FP32 scales (CUDA-Graph-safe, zero host
+sync)~\cite{fp8}, while Atom parameters $p$, gradients $\mathrm dP$, CSTAdam moments and
+NUFFT transforms remain FP32. Against an independent FP64 oracle across $2048\times 512$ to
+$16384\times 4096$, output relative $L_2$ error is $2.2\times 10^{-6}$ (FP32),
+$3.3$--$3.8\times 10^{-3}$ (BF16-IO) and $3.7$--$3.9\times 10^{-2}$ (FP8, identical for
+\texttt{retain} and \texttt{noretain}).}
+{直交変換 $O_n$ は空間軸の突出チャネルを周波数全体に分散させるため、追加変換なしで QuaRot~\cite{quarot} と同様の直交回転量子化効果を得る。SM89/SM120a 経路では行列積の入力（$\widehat W,\widehat X,\widehat{\mathrm dY}$）のみをデバイス常駐 FP32 スケール付きの1バイト \texttt{float8\_e4m3fn} に量子化し（CUDA グラフ対応・ホスト同期なし）~\cite{fp8}、Atom 変数 $p$・勾配 $\mathrm dP$・CSTAdam 状態・NUFFT は FP32 のまま保つ。$2048\times 512$～$16384\times 4096$ の FP64 基準に対する出力相対 $L_2$ 誤差は FP32 で $2.2\times 10^{-6}$、BF16-IO で $3.3$--$3.8\times 10^{-3}$、FP8 で $3.7$--$3.9\times 10^{-2}$（\texttt{retain}/\texttt{noretain} 完全一致）である。}
+
+\begin{center}
+\vspace{-4pt}\footnotesize\renewcommand{\arraystretch}{0.98}
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\bi{SwiGLU All-CST stack}{SwiGLU 全層 CST} & \bi{Dense}{全結合} & \bi{CST}{CST} & \bi{Ratio}{圧縮比} & \bi{Mode}{方式} & \bi{GC}{GC} & \bi{Peak}{最大確保}\\
+\midrule
+$2048/8192,\ L{=}32$ (1536 tok) & 2.15B & 146.9M & $14.6\times$ & FP8 & No & 7.28\,GiB\\
+$3072/8192,\ L{=}32$ (1536 tok) & 3.62B & 220.4M & $16.4\times$ & FP8 & No & 9.45\,GiB\\
+$4096/12288,\ L{=}32$ (1024 tok) & 6.98B & 293.9M & $23.8\times$ & BF16-IO & No & 11.80\,GiB\\
+$4096/12288,\ L{=}32$ (1024 tok) & 6.98B & 293.9M & $23.8\times$ & FP8 & No & \textbf{10.67\,GiB}\\
+$4096/12288,\ L{=}32$ (1024 tok) & 6.98B & 293.9M & $23.8\times$ & FP8 & Yes & \textbf{7.04\,GiB}\\
+$6144/16384,\ L{=}64$ (512 tok) & 28.99B & 881.6M & $32.9\times$ & FP8 & Yes & \textbf{20.33\,GiB}\\
+\bottomrule
+\end{tabular*}
+\vspace{-4pt}
+\end{center}
+{\scriptsize\bi{Full fwd/bwd + FP32 CSTAdam peak VRAM (\texttt{noretain}, \texttt{qk28/vo28/ffn112})
+on RTX PRO 6000 (SM120a, 96\,GB, 439/439 tests) and dedicated RTX 6000 Ada (SM89, 48\,GB:
+8B $10.67$/$7.03$, 32B $20.34\,\text{GiB}$). On idle SM120a (0\% background load,
+\texttt{timing\_clean=True}), \texttt{packed\_retain\_fp8} fwd+bwd achieves \textbf{1.47--1.69$\times$}
+raw cuBLAS Dense BF16 across $3072^2$ ($0.653$/$0.435\,\text{ms}$), $8192{\times}2048$
+($1.227$/$0.833$), $12288{\times}4096$ ($3.933$/$2.324$), and $16384{\times}4096$
+($5.263$/$3.114\,\text{ms}$), with stack peak alloc/reserved $7.21/7.74\,\text{GiB}$ (8B GC)
+and $20.82/21.85\,\text{GiB}$ (32B GC, fitting on 24\,GB). On SM89, \texttt{retain} FP8 is
+$1.49$--$2.41\times$ Dense BF16; in 8B training (32k tok/step, GC), freeing $>14\,\text{GiB}$
+enables \texttt{mb=16}, letting FP32-CSTAdam 8B All-CST FP8 ($23.2\times$) outpace
+8-bit-AdamW Dense (\texttt{mb=2}) at \textbf{1,788 vs.\ 1,716 tok/s} ($23.67$ vs.\
+$37.78\,\text{GiB}$).}
+{RTX PRO 6000（SM120a、96\,GB、439/439 テスト通過）での順・逆伝播＋FP32 CSTAdam 最大確保メモリ（\texttt{noretain}）。占有 RTX 6000 Ada（SM89、48\,GB、事前負荷 0\%）でも一致した（8B $10.67$/$7.03$、32B $20.34\,\text{GiB}$）。アイドル状態の SM120a Blackwell 単体監査（背景負荷 0\%・\texttt{timing\_clean=True}）では、\texttt{packed\_retain\_fp8} 単層 fwd+bwd が生 cuBLAS Dense BF16 比 \textbf{1.47--1.69$\times$}（$3072\times 3072$：$0.653$ 対 $0.435\,\text{ms}$、$8192\times 2048$：$1.227$ 対 $0.833\,\text{ms}$、$12288\times 4096$：$3.933$ 対 $2.324\,\text{ms}$、$16384\times 4096$：$5.263$ 対 $3.114\,\text{ms}$）、積層最大 VRAM（確保／予約）は 8B GC で $7.21/7.74\,\text{GiB}$、32B GC で $20.82/21.85\,\text{GiB}$（単一 24\,GB GPU に収容可能）であった。SM89 単層では Dense BF16 比 $1.49$--$2.41\times$、8B 実学習（32,768 tok/step、GC）では余剰 VRAM により \texttt{mb=16} が使え、FP32 CSTAdam の 8B 全層 CST（$23.2\times$ 圧縮）が 8-bit AdamW の 8B Dense（\texttt{mb=2}）を実測速度でも逆転した（\textbf{1,788 対 1,716 tok/s}、確保 $23.67$ 対 $37.78\,\text{GiB}$）。}}
+
+\topic{Full-stack B300 (\texttt{SM103a}) 4-quadrant throughput: 8B All-CST outpaces 8B Dense.}{B300（\texttt{SM103a}）4 象限実測：8B 全層 CST が 8B 全結合を実測速度で逆転}
+\bi{Combining Blackwell \texttt{SM103a} kernel optimizations ($228\,\text{KiB}$ SMEM column
+passes, single full $[n_o,n_i]$ $\mathrm d\widehat W$ GEMM, \texttt{FAST\_ACCUM=0} cuBLASLt
+FP8 with $4{\times}4$ register-tiled transpose, CUDA-Graph-safe dual-stream overlap, and
+\texttt{torch.library.custom\_op}) with a single-launch fused orthonormal-frame
+\texttt{CSTAdamW} ($224$ heterogeneous CST tensors in one kernel, conic polynomial reducing
+$6\to 2$ \texttt{sincosf}/atom) and \texttt{torch.compile} non-linear fusion accelerates
+4B All-CST FP8 by $\mathbf{1.65\times}$ ($1{,}814\to 1{,}099\,\text{ms/step}$) and 8B by
+$\mathbf{2.08\times}$ ($3{,}530\to 1{,}695\,\text{ms/step}$, 373/373 SM103a CUDA tests
+passing). Because 8B All-CST model and FP32 optimizer states consume only ${\sim}10\,\text{GiB}$
+(vs.\ ${\sim}95\,\text{GiB}$ for 8B Full Dense), 8B All-CST runs \emph{without} gradient
+checkpointing on a single B300 and beats both 8B Dense BF16 and compiled 8B Dense FP8 in
+wall-clock throughput, while reducing backbone optimizer latency by $\mathbf{60\text{--}82.5\times}$:}
+{Blackwell \texttt{SM103a} 向けカーネル最適化（$228\,\text{KiB}$ 共有メモリ列変換・単一 $[n_o,n_i]$ $\mathrm d\widehat W$ 行列積・\texttt{FAST\_ACCUM=0} cuBLASLt FP8 と $4{\times}4$ レジスタ転置・CUDA Graph 安全デュアルストリーム重複・\texttt{custom\_op} 登録）に、単一起動の融合正規直交フレーム \texttt{CSTAdamW}（全 224 テンソルを 1 カーネル起動・円錐多項式で \texttt{sincosf} を $6\to 2$ 回へ削減）と \texttt{torch.compile} 融合を組み合わせた結果、4B で $\mathbf{1.65\times}$（$1{,}814\to 1{,}099\,\text{ms/step}$）、8B で $\mathbf{2.08\times}$（$3{,}530\to 1{,}695\,\text{ms/step}$、SM103a CUDA テスト 373/373 通過）の高速化を達成した。8B 全層 CST はモデル＋FP32 最適化器状態がわずか約 $10\,\text{GiB}$（8B 全結合は約 $95\,\text{GiB}$）のため、単一 B300 上で勾配チェックポイント\emph{なし}で収まり、8B 全結合 BF16・FP8 の双方を実測スループットで上回りつつバックボーン最適化器を $\mathbf{60\text{--}82.5\times}$ 高速化する。}
+\begin{center}
+\vspace{-4pt}\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.04}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\toprule
+\bi{Scale (32k tok/step)}{規模 (32k tok/step)} & \bi{Arm / Precision (layout)}{構成 / 精度（配置）} & \bi{Step (ms)}{時間} & \bi{Tok/s}{速度} & \bi{Alloc}{確保} & \bi{OptOrd}{通常Opt} & \bi{OptCST}{CST Opt}\\
+\midrule
+4B ($16.0\times$ comp) & \textbf{All-CST FP8} (\texttt{32x1, gc=OFF}) & \textbf{1,098.6} & \textbf{29,828} & \textbf{113.7\,GiB} & 6.3\,ms & \textbf{2.81\,ms}\\
+4B ($16.0\times$ comp) & All-CST BF16 (\texttt{32x1, gc=OFF}) & 1,182.1 & 27,721 & 139.7\,GiB & 6.3\,ms & 2.82\,ms\\
+4B ($1.0\times$) & Full Dense BF16 (\texttt{32x1, gc=OFF}) & 870.7 & 37,633 & 154.4\,GiB & 168.5\,ms & ---\\
+4B ($1.0\times$) & Full Dense FP8 (\texttt{32x1, gc=OFF}) & 1,053.3 & 31,110 & 149.4\,GiB & 159.6\,ms & ---\\
+\midrule
+8B ($23.2\times$ comp) & \textbf{All-CST FP8} (\texttt{32x1, gc=OFF}) & \textbf{1,694.9} & \textbf{19,334} & 155.9\,GiB & 8.2\,ms & \textbf{3.73\,ms}\\
+8B ($23.2\times$ comp) & All-CST BF16 (\texttt{32x1, gc=OFF}) & 1,900.1 & 17,246 & 191.9\,GiB & 8.3\,ms & 3.76\,ms\\
+8B ($1.0\times$) & Full Dense BF16 (\texttt{32x1, gc=ON}) & 1,761.9 & 18,599 & 101.3\,GiB & 307.8\,ms & ---\\
+8B ($1.0\times$) & Full Dense FP8 (\texttt{32x1, gc=ON}) & 1,928.9 & 16,988 & 101.4\,GiB & 302.4\,ms & ---\\
+8B ($23.2\times$ comp) & \textbf{All-CST FP8} (\texttt{16x2, gc=ON}) & 2,925.9 & 11,199 & \textbf{21.0\,GiB} & 8.2\,ms & 3.73\,ms\\
+8B ($1.0\times$) & Full Dense BF16 (\texttt{16x2, gc=ON}) & 1,797.3 & 18,232 & 107.1\,GiB & 306.9\,ms & ---\\
+\bottomrule
+\end{tabular*}
+\end{center}
