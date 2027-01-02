@@ -1,0 +1,226 @@
+\parttitle{Block-Diagonal Grassmann Low-Rank (BD-GLR), Coupled Gram Geometry, and Pretrained Distillation}{ブロック対角＋Grassmann 低ランク（BD-GLR）・結合 Gram 幾何と学習済み蒸留}\label{sec:bdglr}
+
+\bi{Sections~\ref{sec:approximation}--\ref{sec:modern_llm} established linear-budget Split
+Fourier atoms for wide layers. However, fine-grained forensic inspection at $10{,}000$
+updates ($327.7\text{M}$ tokens, $6.35\text{ tok/BB-param}$) reveals three structural
+bottlenecks of $5$-parameter continuous Fourier atoms: (i)~a sub-pixel center-mobility
+barrier ($\approx 0.7$ grid cells), (ii)~localized spatial leakage raising adjacent-channel
+residual correlation by $+82\%$ over Dense ($0.0807$ vs.\ $0.0442$), and (iii)~excessive
+spectral flattening ($\mathrm{EffR}=522$ vs.\ Dense $354$). To eliminate these artifacts
+while remaining a \emph{100\% pure static drop-in} \texttt{nn.Linear(in\_features, out\_features)}
+with strict $O(D^1)$ ($\alpha=1.0$) parameter scaling and full rank from step~$0$, we
+introduce \emph{Block-Diagonal + Grassmann Low-Rank} (\texttt{BD-GLR}) together with its
+coupled full-Gram optimizer and activation-weighted distillation converter.}
+{第\ref{sec:approximation}～\ref{sec:modern_llm}節で線形予算の Split Fourier Atom を確立したが、$10{,}000$ 更新（$327.7\text{M}$ トークン・$6.35\,\text{tok/BB-param}$）の詳細解剖により、5 変数連続 Atom 特有の三つの構造ボトルネックが判明した：(i)~サブピクセル中心移動障壁（約 $0.7$ 格子点）、(ii)~隣接チャネル残差相関を全結合比 $+82\%$ 増加させる空間ボケ（$0.0807$ 対 $0.0442$）、(iii)~過剰なスペクトル平坦化（$\mathrm{EffR}=522$ 対全結合 $354$）。これらを設計レベルで完全撤廃しつつ、\emph{100\% 純粋な静的 Drop-In} \texttt{nn.Linear}・厳密 $O(D^1)$（$\alpha=1.0$）パラメータ則・Step~$0$ からのフルランクを維持するため、\emph{ブロック対角＋Grassmann 低ランク}（\texttt{BD-GLR}）および結合フル $J^\top J$ 最適化器・活性重み付き蒸留変換器を導入する。}
+
+\topic{1. Pure static drop-in parameterization and strict $\alpha=1.0$ scaling.}{1.~純粋静的 Drop-In 表現と厳密 $\alpha=1.0$ スケーリング}
+\bi{For any layer $(n_{\rm out}, n_{\rm in})$, set the wide orientation
+$m=\min(n_{\rm out},n_{\rm in})$, $n=\max(n_{\rm out},n_{\rm in})$, and partition
+$m=Gp$, $n=Gq$ into $G$ equal blocks with fixed row- and column-permutations $P\in S_m$,
+$Q\in S_n$ (random for training from scratch; identity or best-of-two when converting
+pretrained weights). A \texttt{BDGLRLinear} layer parameterizes the static weight matrix as}
+{任意の線形層 $(n_{\rm out}, n_{\rm in})$ に対し横長正規形 $m=\min(n_{\rm out},n_{\rm in})$・$n=\max(n_{\rm out},n_{\rm in})$ を取り、$m=Gp,\ n=Gq$ に $G$ 等分し、固定置換 $P\in S_m,\ Q\in S_n$（スクラッチ学習時はランダム、学習済み変換時は恒等または自動選択）のもとで静的線形重みを次式で定義する。}
+\begin{equation}
+  W_{\rm perm}(D,U,B) = \operatorname{blkdiag}(D_1,\dots,D_G) + U B\T,
+  \qquad U\in\mathrm{St}(m,k)\ (U\T U = I_k),\quad B\in\R^{n\times k},
+  \label{eq:bdglr}
+\end{equation}
+\bi{with $W_{\rm wide}=P\T W_{\rm perm}Q$ and $W=W_{\rm wide}\T$ whenever $n_{\rm out}>n_{\rm in}$
+(\texttt{flip\_tall} orientation, so the Grassmann left factor $U$ always acts on the
+shorter dimension $m$). Each block $D_g\in\R^{p\times q}$ is initialized as a Haar
+semi-orthogonal matrix ($D_g D_g\T \propto I_p$), yielding exact full effective rank
+$\mathrm{EffR}(\operatorname{blkdiag}(D))=m$ at step~$0$ with zero spatial smoothing.
+Crucially, holding block height $p$ (e.g.\ $p=256$, so $G=m/p$) and rank $k$ fixed as
+width $D$ grows yields $q = (n/m)p = O(1)$ and strict linear parameter scaling:}
+{ただし $W_{\rm wide}=P\T W_{\rm perm}Q$、$n_{\rm out}>n_{\rm in}$ の縦長層は転置 $W=W_{\rm wide}\T$（\texttt{flip\_tall} 正規化により Grassmann 因子 $U$ が常に短辺 $m$ に作用する）。各ブロック $D_g\in\R^{p\times q}$ は Haar 半直交初期化（$D_g D_g\T\propto I_p$）により Step~$0$ から厳密フルランク $\mathrm{EffR}(\operatorname{blkdiag}(D))=m$ を保ち、空間ボケは厳密ゼロである。ブロック高さ $p$（例：$p=256$、$G=m/p$）とランク $k$ を固定して幅 $D$ を拡大すると、$q=(n/m)p=O(1)$ となり厳密な線形パラメータ則（$\alpha=1.0<2$）が成り立つ：}
+\begin{equation}
+  P_{\rm BD\text{-}GLR}(D) = G p q + k(m + n) = \Bigl(\frac{n}{m}p + k\!\left(1+\frac{n}{m}\right)\Bigr)m = O(D^1)
+  \quad (\alpha = 1.0 < 2).
+  \label{eq:bdglr_alpha1}
+\end{equation}
+
+\topic{2. Theorem~7: Exact horizontal decoupling and condition bound of Coupled Full-$(J^\top J+\varepsilon I)^{-1/2}$.}{2.~定理7：結合フル $(J^\top J+\varepsilon I)^{-1/2}$ の厳密水平分離と条件数上界}
+\strip{\textbf{\bi{Theorem~7 (Exact block-preconditioned Gram spectrum).}{定理~7（ブロック前処理済み結合 Gram の厳密スペクトル）}}\quad
+\bi{Let $J$ be the ambient Jacobian of $W_{\rm perm}(D,U,B)$ in~\eqref{eq:bdglr} restricted
+to the horizontal Grassmann tangent space $\mathcal{H}_U=\{(\Delta D,\Delta U,\Delta B):U\T\Delta U=0\}$.
+For any damping $\varepsilon>0$, define the block-diagonal preconditioner
+$P=\operatorname{blkdiag}\bigl((1+\varepsilon)^{-1/2}I_D,\;(B\T B+\varepsilon I_k)^{-1/2},\;(1+\varepsilon)^{-1/2}I_B\bigr)$
+and the symmetrically preconditioned Gram operator
+$B_{\rm op}=P(J\T J+\varepsilon I)P$ on $\mathcal{H}_U$. Then:
+(i)~the $(U,B)$ off-diagonal block vanishes identically on $\mathcal{H}_U$:
+$\langle \Delta U B\T,\; U\Delta B\T\rangle_F = 0$;
+(ii)~all three diagonal blocks of $B_{\rm op}$ equal the identity, so $B_{\rm op}$ has the
+exact $2\times 2$ block form
+$B_{\rm op}=\bigl[\begin{smallmatrix}I_D & C\\ C\T & I_{U,B}\end{smallmatrix}\bigr]$
+with spectrum $\{1\}\cup\{1\pm\sigma_i(C)\}$ and exact condition number
+$\kappa(B_{\rm op})=\frac{1+\|C\|_{\op}}{1-\|C\|_{\op}}$;
+(iii)~unconditionally $\|C\|_{\op}\le(1+\varepsilon)^{-1/2}<1$, guaranteeing
+$\lambda(B_{\rm op})\subset(0,2)$ for all $(D,U,B)$; and under incoherent permutations
+$\E\|E_D(Z)\|_F^2=\frac{1}{G}\|Z\|_F^2$, yielding typical coupling
+$\|C\|_{\op}\approx G^{-1/2}(1+\varepsilon)^{-1/2}$ and $\kappa(B_{\rm op})\approx\frac{\sqrt{G}+1}{\sqrt{G}-1}$
+($\approx 3.0$ at $G=4$, $\approx 2.1$ at $G=8$).}
+{\eqref{eq:bdglr} の $W_{\rm perm}(D,U,B)$ のヤコビアン $J$ を水平 Grassmann 接空間 $\mathcal{H}_U=\{(\Delta D,\Delta U,\Delta B):U\T\Delta U=0\}$ に制限し、任意の減衰 $\varepsilon>0$ に対しブロック対角前処理 $P=\operatorname{blkdiag}((1+\varepsilon)^{-1/2}I_D,\,(B\T B+\varepsilon I_k)^{-1/2},\,(1+\varepsilon)^{-1/2}I_B)$ と対称前処理 Gram 作用素 $B_{\rm op}=P(J\T J+\varepsilon I)P$ を定める。このとき：(i)~$\mathcal{H}_U$ 上で $(U,B)$ 非対角ブロックは恒等的に零 $\langle\Delta U B\T,\,U\Delta B\T\rangle_F=0$；(ii)~$B_{\rm op}$ の三つの対角ブロックは全て恒等写像となり、$B_{\rm op}=\bigl[\begin{smallmatrix}I_D & C\\ C\T & I_{U,B}\end{smallmatrix}\bigr]$ の厳密 $2\times 2$ ブロック形、固有値 $\{1\}\cup\{1\pm\sigma_i(C)\}$、厳密条件数 $\kappa(B_{\rm op})=\frac{1+\|C\|_{\op}}{1-\|C\|_{\op}}$ を持つ；(iii)~任意の $(D,U,B)$ で無条件に $\|C\|_{\op}\le(1+\varepsilon)^{-1/2}<1$ すなわち $\lambda(B_{\rm op})\subset(0,2)$ が成立し、無相関置換下では $\E\|E_D(Z)\|_F^2=\frac{1}{G}\|Z\|_F^2$ より典型的結合 $\|C\|_{\op}\approx G^{-1/2}(1+\varepsilon)^{-1/2}$・$\kappa(B_{\rm op})\approx\frac{\sqrt{G}+1}{\sqrt{G}-1}$（$G=4$ で約 $3.0$、$G=8$ で約 $2.1$）となる。}}
+
+\bi{\emph{Proof.} For any $(\Delta D,\Delta U,\Delta B)\in\mathcal{H}_U$,
+$J[\Delta D,\Delta U,\Delta B]=\operatorname{blkdiag}(\Delta D)+\Delta U B\T+U\Delta B\T$.
+Since $U\T\Delta U=0$, $\langle\Delta U B\T,U\Delta B\T\rangle_F=\operatorname{tr}(B(\Delta U\T U)\Delta B\T)=0$,
+proving~(i). The diagonal blocks of $J\T J+\varepsilon I$ are therefore $(1+\varepsilon)I_D$,
+$I_m\otimes(B\T B+\varepsilon I_k)$ on $\mathcal{H}_U$, and $(U\T U+\varepsilon I_k)\otimes I_n=(1+\varepsilon)I_B$,
+each reduced to exact identity by $P$, proving~(ii). For any unit-norm horizontal pair
+$(v_U,v_B)$ with $\|v_U\|_F^2+\|v_B\|_F^2=1$, let $\tilde{B}=B(B\T B+\varepsilon I)^{-1/2}$.
+By~(i), $\|v_U\tilde{B}\T+U v_B\T(1+\varepsilon)^{-1/2}\|_F^2=\|v_U\tilde{B}\T\|_F^2+(1+\varepsilon)^{-1}\|v_B\|_F^2\le \max(\|\tilde{B}\|_{\op}^2,(1+\varepsilon)^{-1})<1$.
+Since the block-diagonal mask $E_D$ is an orthogonal projection ($\|E_D\|_{\op}=1$) and
+$P_D=(1+\varepsilon)^{-1/2}I_D$, Cauchy--Schwarz gives $\|C\|_{\op}\le(1+\varepsilon)^{-1/2}<1$,
+proving~(iii). Because $\kappa(B_{\rm op})\le 3$ in practice, $K=3$ reorthogonalized Lanczos
+steps apply $B_{\rm op}^{-1/2}$ to $\approx 10^{-5}$ relative accuracy without forming any
+$O(m^2n^2)$ matrix. \texttt{CoupledBDGLRJTJAdamW} applies double-sided metric scaling
+$g_{\rm eff}=B_{\rm op}^{-1/2}P g$, $\Delta=P B_{\rm op}^{-1/2}u_{\rm Adam}$, updates $U$
+via pole-free Polar Retraction $U_+=(U+\Delta U)((U+\Delta U)\T(U+\Delta U))^{-1/2}$,
+transports first moments horizontally $M_U\leftarrow(I-U_+U_+\T)M_U$, and transfers
+$(\eta,\lambda)=(\eta_{\rm hidden}\kappa^{0.5},\,\lambda_{\rm hidden}\kappa^{-0.5})$ so
+the effective decay product $\eta\lambda$ is invariant across $\kappa$. $\square$}
+{\emph{証明。} 任意の $(\Delta D,\Delta U,\Delta B)\in\mathcal{H}_U$ に対し $J[\Delta D,\Delta U,\Delta B]=\operatorname{blkdiag}(\Delta D)+\Delta U B\T+U\Delta B\T$。$U\T\Delta U=0$ より $\langle\Delta U B\T,U\Delta B\T\rangle_F=\operatorname{tr}(B(\Delta U\T U)\Delta B\T)=0$ となり (i) を得る。よって $J\T J+\varepsilon I$ の対角ブロックは $(1+\varepsilon)I_D$、$\mathcal{H}_U$ 上の $I_m\otimes(B\T B+\varepsilon I_k)$、$(U\T U+\varepsilon I_k)\otimes I_n=(1+\varepsilon)I_B$ であり、$P$ により全て厳密な恒等写像となる（(ii)）。さらに $\|v_U\|_F^2+\|v_B\|_F^2=1$ なる水平組に対し $\tilde{B}=B(B\T B+\varepsilon I)^{-1/2}$ とおくと (i) より $\|v_U\tilde{B}\T+(1+\varepsilon)^{-1/2}U v_B\T\|_F^2=\|v_U\tilde{B}\T\|_F^2+(1+\varepsilon)^{-1}\|v_B\|_F^2<1$。ブロック対角射影 $E_D$ は直交射影（$\|E_D\|_{\op}=1$）かつ $P_D=(1+\varepsilon)^{-1/2}I_D$ ゆえ $\|C\|_{\op}\le(1+\varepsilon)^{-1/2}<1$ を得る（(iii)）。実用上 $\kappa(B_{\rm op})\lesssim 3$ であるため $K=3$ 回の再直交化 Lanczos 反復で $B_{\rm op}^{-1/2}$ を $O(m^2n^2)$ 行列なしで相対誤差約 $10^{-5}$ まで適用できる。\texttt{CoupledBDGLRJTJAdamW} は両側計量変換 $g_{\rm eff}=B_{\rm op}^{-1/2}Pg,\ \Delta=PB_{\rm op}^{-1/2}u_{\rm Adam}$、極特異点なしの極レトラクション $U_+=(U+\Delta U)((U+\Delta U)\T(U+\Delta U))^{-1/2}$、水平一次モーメント輸送 $M_U\leftarrow(I-U_+U_+\T)M_U$、および $\eta\lambda$ 不変の転移則 $(\eta,\lambda)=(\eta_{\rm hidden}\kappa^{0.5},\lambda_{\rm hidden}\kappa^{-0.5})$ を組み合わせる。$\square$}
+
+\topic{3. Proposition~9: Exact monotonic Activation-Weighted ALS for pretrained Dense$\to$BD-GLR conversion.}{3.~命題9：学習済み Dense$\to$BD-GLR 変換のための厳密単調・活性重み付き ALS}
+\strip{\textbf{\bi{Proposition~9 (Exact closed-form Weighted ALS).}{命題~9（厳密閉形式・活性重み付き ALS）}}\quad
+\bi{Given a pretrained weight $W\in\R^{n_{\rm out}\times n_{\rm in}}$ and positive-definite
+input activation covariance $H=\E[xx\T]+\delta I\succ 0$, consider minimizing the
+output-reconstruction error $\mathcal{L}(D,U,B)=\|(W-W_{\rm BD\text{-}GLR}(D,U,B))H^{1/2}\|_F^2$
+subject to $U\T U=I_k$. In wide orientation ($n_{\rm out}\le n_{\rm in}$, permuted
+$W_p,H_p$), alternating: (a)~exact top-$k$ SVD of $(W_p-\operatorname{blkdiag}(D))H_p^{1/2}=U_k\Sigma_k V_k\T$
+setting $U\leftarrow U_k$, $B\leftarrow H_p^{-1/2}V_k\Sigma_k$; and (b)~exact decoupled
+block solves $D_g\leftarrow ((W_p-U B\T)H_p)_{g,g} H_{p,gg}^{-1}$ ($g=1,\dots,G$)---with
+the symmetric left-multiplied $H_p^{1/2}(W_p-\operatorname{blkdiag}(D))$ + QR step in tall
+orientation---is monotonically non-increasing in $\mathcal{L}$ at every half-step and
+preserves $U\T U=I_k$ to machine precision. Using FP64 Halko--Martinsson--Tropp subspace
+iteration~\cite{hmt} executes all $252$ layers of an 8B model in $180\,\text{s}$ on one B300.}
+{学習済み重み $W\in\R^{n_{\rm out}\times n_{\rm in}}$ と正定値入力活性共分散 $H=\E[xx\T]+\delta I\succ 0$ に対し、出力再構成誤差 $\mathcal{L}(D,U,B)=\|(W-W_{\rm BD\text{-}GLR})H^{1/2}\|_F^2$（$U\T U=I_k$）を最小化する。横長正規形（置換後 $W_p,H_p$）では、(a)~$(W_p-\operatorname{blkdiag}(D))H_p^{1/2}=U_k\Sigma_k V_k\T$ の厳密上位 $k$ SVD による $U\leftarrow U_k,\ B\leftarrow H_p^{-1/2}V_k\Sigma_k$ と、(b)~ブロック行支持の完全非重複性により分離する厳密閉形式解 $D_g\leftarrow((W_p-U B\T)H_p)_{g,g}H_{p,gg}^{-1}$（縦長層は左乗算 $H_p^{1/2}$＋QR 直交化）を交互に反復する各半ステップで $\mathcal{L}$ は厳密単調非増加であり $U\T U=I_k$ を機械精度で保つ。FP64 の HMT 部分空間反復~\cite{hmt} により 8B モデル全 $252$ 層の変換が単一 B300 で $180\,\text{s}$ で完了する。}}
+
+\topic{4. Pure drop-in architecture ablation at $10{,}000$ updates (\texttt{pilot1024}, $327.7\text{M}$ tokens, $524\text{k}$ val).}{4.~純 Drop-In アーキテクチャ 10,000 更新比較（\texttt{pilot1024}・$327.7\text{M}$ tok・$524\text{k}$ 検証）}
+\bi{Under identical backbone budget ($\le 51.61\text{M}$ BB = $2.93\times$ compression vs.\
+$151.0\text{M}$ Dense, $12\text{L}, D=1024, d_{\rm ff}=3072$, FineWeb-Edu 10k steps,
+\texttt{seed=42}), \texttt{BD-GLR4} achieves the \#1 pure drop-in scratch score
+($\mathbf{3.57504}$), eliminates $5$-parameter spatial leakage ($\mathrm{AdjCor}_{L10}:
+0.0807\to 0.0460$, matching Dense $0.0442$), and beats both equal-BB Thin-Dense ($-36.9\,\text{mn}$)
+and equal-total-parameter Thin-Dense ($-8.1\,\text{mn}$ despite $21\%$ fewer BB parameters):}
+{同一バックボーン予算（$\le 51.61\text{M}$ BB = $2.93\times$ 圧縮、$12\text{L},D=1024,d_{\rm ff}=3072$、FineWeb-Edu 10k 更新・\texttt{seed=42}）で純 Drop-In 線形層を網羅比較した結果、\texttt{BD-GLR4} がスクラッチ歴代 1 位（$\mathbf{3.57504}$）を達成し、5 変数 Atom 特有の空間ボケを完全解消（$\mathrm{AdjCor}_{L10}:0.0807\to0.0460$、Dense $0.0442$ と一致）しつつ、同 BB 全結合（$-36.9\,\text{mn}$）および BB 変数 21\% 増の同総変数全結合（$-8.1\,\text{mn}$）の双方を撃破した。}
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{2.8pt}\renewcommand{\arraystretch}{1.05}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\bi{Pure drop-in model (\texttt{pilot1024}, 10k)}{純 Drop-In モデル（\texttt{pilot1024}, 10k）} & \bi{BB params}{BB 変数} & \bi{1k}{1k歩} & \bi{5k}{5k歩} & \bi{10k Val CE}{最終 10k CE} & \bi{5k$\to$10k}{冷却幅} & \bi{AdjCor$_{L10}$}{隣接相関}\\
+\midrule
+\bi{Full Dense target ($1.00\times$)}{全結合上限 ($1.00\times$)} & 150.99M & 4.6483 & 3.8024 & \textbf{3.49487} & $-0.3075$ & 0.0442\\
+\midrule
+\textbf{\texttt{BD-GLR4} ($G{=}4$, \texttt{flip\_tall})} & \textbf{51.52M} & \textbf{4.5393} & \textbf{3.8518} & \textbf{3.57504} & $-0.2767$ & \textbf{0.0460}\\
+\texttt{RBD-GLR4} ($O(4)$ fiber rot.) & 51.52M & 4.5685 & 3.8584 & 3.57744 & $-0.2810$ & 0.0488\\
+\texttt{GFSF} $\beta{=}1/6$ + \texttt{flip\_tall} ($5p$ + GLR) & 51.61M & 4.5643 & 3.8554 & 3.57822 & $-0.2772$ & 0.0807\\
+Thin-Dense eq.-total ($d{=}768$, $+21\%$ BB) & 65.47M & 4.6367 & 3.8684 & 3.58313 & $-0.2853$ & 0.0450\\
+\texttt{OB-GLR4} (orthogonal block-GLR) & 51.52M & --- & --- & 3.58613 & --- & ---\\
+\texttt{GHK} (Grassmann + Hadamard-KR) & 51.51M & 4.5836 & 3.8877 & 3.58915 & $\mathbf{-0.2986}$ & 0.0428\\
+\texttt{BD-HKR8} ($465\,\text{ms/step}$, $2.06\times$ faster) & 51.49M & 4.5654 & 3.8741 & 3.58995 & $-0.2842$ & 0.0509\\
+\texttt{BD-SGB4} (zero-Lanczos block-GLR) & 51.52M & --- & --- & 3.59281 & --- & ---\\
+Pure Low-Rank $A B\T$ + Full-$J^\top J$ & 51.61M & 4.65\phantom{00} & 3.8865 & 3.59528 & $-0.2912$ & ---\\
+Pure $5p$ Split Fourier (no GLR) & 51.61M & 4.59\phantom{00} & 3.8762 & 3.60026 & $-0.2760$ & ---\\
+Thin-Dense eq.-BB ($d{=}640$) & 51.61M & --- & --- & 3.61190 & $-0.2841$ & ---\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\topic{5. Track~1: Strict $\alpha=1.0$ ($P\propto D^1$) width scaling ladder ($D=512\to 1024\to 2048$, $12\text{L}$, 10k updates).}{5.~Track~1：厳密 $\alpha=1.0$（$P\propto D^1$）幅スケーリングラダー（$D=512\to 1024\to 2048$・$12\text{L}$・10k 更新）}
+\bi{Holding the per-block width fixed at $p=256$ ($G=D/256\in\{2,4,8\}$) across
+$D\in\{512,1024,2048\}$ tests whether \texttt{BD-GLR} satisfies the strict linear scaling
+goal $\alpha=1.0<2$ ($P_{\rm BB}(D)=50{,}316\,D$) while overtaking equal-parameter dense
+baselines at full $327.7\text{M}$-token horizon. At $D=512$ ($1.47\times$), \texttt{BD-GLR2} virtually ties equal-total Dense ($3.69579$ vs.\
+$3.69300$, $+2.8\,\text{mn}$, with $10.9\%$ fewer BB params); at $D=1024$ ($2.93\times$),
+\texttt{BD-GLR4} wins by $\mathbf{-8.1\,\text{mn}}$ ($3.57504$ vs.\ $3.58313$, $21.3\%$ fewer
+BB params); and at $D=2048$ ($G=8$, $p=256$, $103.05\text{M}$ BB,
+$206.12\text{M}$ total = $5.86\times$ compression vs.\ $604\text{M}$ Dense), \texttt{BD-GLR8}
+has $31.8\%$ \emph{fewer} backbone parameters than \texttt{Dense151m} ($151.0\text{M}$ BB /
+$202.5\text{M}$ total) yet leads \texttt{Dense151m} across every checkpoint from step~$1{,}000$
+($-169.9\,\text{mn}$) through step~$10{,}000$, finishing at $\mathbf{3.48897}$
+($\mathrm{PPL}=32.75$, $\mathbf{-5.90\,\text{mn}}$ / $-0.20\,\mathrm{PPL}$ ahead of
+\texttt{Dense151m} $3.49487$):}
+{ブロック幅を $p=256$ 固定（$G=D/256\in\{2,4,8\}$）として $D\in\{512,1024,2048\}$ へ拡大し、厳密な線形予算則 $\alpha=1.0<2$（$P_{\rm BB}(D)=50{,}316\,D$）のまま $327.7\text{M}$ トークンの長期学習で同パラメータ Dense を上回るかを検証した。$D=512$（$1.47\times$）では同総変数 Dense（$d=448$）と実質同点（$3.69579$ 対 $3.69300$・$+2.8\,\text{mn}$・BB 10.9\% 少）、$D=1024$（$2.93\times$）では $\mathbf{-8.1\,\text{mn}}$ 勝利（$3.57504$ 対 $3.58313$・BB 21.3\% 少）、さらに $D=2048$（$G=8,p=256$、BB $103.05\text{M}$・総 $206.12\text{M}$ = $604\text{M}$ Dense 比 $5.86\times$ 圧縮）の \texttt{BD-GLR8} は \texttt{Dense151m}（BB $151.0\text{M}$・総 $202.5\text{M}$）より BB 変数が $31.8\%$ 少ないにもかかわらず Step~$1{,}000$（$-169.9\,\text{mn}$）から最終 Step~$10{,}000$ まで全地点でリードを保ち、$\mathbf{3.48897}$（$\mathrm{PPL}=32.75$、\texttt{Dense151m} $3.49487$ 比 $\mathbf{-5.90\,\text{mn}}$ / $-0.20\,\mathrm{PPL}$ 勝利）で完走した。}
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{2.8pt}\renewcommand{\arraystretch}{1.05}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+\bi{Strict $\alpha{=}1.0$ width ladder ($12\text{L}$, $p{=}256$)}{厳密 $\alpha{=}1.0$ 幅ラダー（$12\text{L}$, $p{=}256$）} & \bi{BB / Tot}{BB / 総変数} & \bi{Comp.}{圧縮率} & \bi{1k}{1k歩} & \bi{5k}{5k歩} & \bi{8k}{8k歩} & \bi{10k Final}{最終 10k} & \bi{Matched Dense 10k}{同総変数 Dense 10k}\\
+\midrule
+$D{=}512,\ G{=}2$ (\texttt{BD-GLR2}) & 25.8M / 51.5M & $1.47\times$ & 4.6772 & 3.9684 & 3.7565 & 3.69579 & 3.69300 ($+2.8\,\text{mn}$)\\
+$D{=}1024,\ G{=}4$ (\texttt{BD-GLR4}) & 51.5M / 103.1M & $2.93\times$ & 4.5393 & 3.8518 & 3.6397 & \textbf{3.57504} & 3.58313 ($\mathbf{-8.1\,\text{mn}}$)\\
+$D{=}2048,\ G{=}8$ (\texttt{BD-GLR8}) & 103.1M / 206.1M & $5.86\times$ & \textbf{4.4784} & \textbf{3.7786} & \textbf{3.5564} & \textbf{3.48897} & 3.49487 ($\mathbf{-5.9\,\text{mn}}$)\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\topic{6. Track~2: Pretrained Dense$\to$BD-GLR distillation and the universal per-role bottleneck law.}{6.~Track~2：学習済み Dense$\to$BD-GLR 蒸留と普遍的役割別ボトルネック則}
+\bi{A fundamental question left open by Section~\ref{sec:bdglr}.4 is whether \texttt{BD-GLR4}'s
+$+80.17\,\text{mn}$ scratch gap to $2.93\times$-larger \texttt{Dense151m} ($3.57504$ vs.\
+$3.49487$) reflects a static representational ceiling or a scratch-optimization gap. To
+resolve this directly, we apply a two-stage pipeline:
+\textbf{Stage~1} collects $32$-batch input covariances $H_\ell$ and runs Proposition~9's
+exact FP64 Weighted ALS per layer; \textbf{Stage~2} trains the pure static \texttt{BD-GLR4}
+student with chunked logit distillation ($0.8\,\mathrm{KL}(T{=}1) + 0.2\,\mathrm{CE}$) using
+\texttt{CoupledBDGLRJTJAdamW}.}
+{第\ref{sec:bdglr}.4節が残した本質的問いは、\texttt{BD-GLR4} と $2.93\times$ 大規模な \texttt{Dense151m} のスクラッチ差 $+80.17\,\text{mn}$（$3.57504$ 対 $3.49487$）が静的表現の容量限界か、スクラッチ最適化限界かという点である。これを直接決着させるため、二段階変換パイプラインを検証した：\textbf{Stage~1} で $32$ バッチの入力活性共分散 $H_\ell$ を計測して命題9の厳密 FP64 重み付き ALS を各層独立に実行し、\textbf{Stage~2} で純粋静的 \texttt{BD-GLR4} をチャンク蒸留損失（$0.8\,\mathrm{KL}(T{=}1)+0.2\,\mathrm{CE}$）と \texttt{CoupledBDGLRJTJAdamW} で回復学習する。}
+
+\bi{\emph{Result~A (\texttt{Dense151m} $\to$ $2.93\times$ \texttt{BD-GLR4}, $51.52\text{M}$ BB, B300):}
+Stage~1 completes all $84$ layers in $146.5\,\text{s}$ ($10.22\%$ mean activation-weighted
+relative MSE; identity permutation selected on $52/84$ layers), slashing zero-shot CE error
+by $3\times$ over unweighted Frobenius projection ($+2{,}025$ vs.\ $+5{,}864\,\text{mn}$).
+In Stage~2 (only $5{,}000$ steps = half the scratch token budget), \texttt{BD-GLR4} already
+matches the $10{,}000$-step scratch record at step~$2{,}500$ ($3.5755$, $25\%$ tokens) and
+converges to $\mathbf{3.50339}$ ($\mathrm{PPL}=33.23$, $\mathbf{+8.52\,\text{mn}}$ /
+$+0.28\,\text{PPL}$ from \texttt{Dense151m} $3.49487$)---\textbf{recovering $89.4\%$ of the
+entire $+80.17\,\text{mn}$ scratch gap} with a 100\% static drop-in \texttt{nn.Linear}.}
+{\emph{結果 A（\texttt{Dense151m} $\to$ $2.93\times$ \texttt{BD-GLR4}・BB $51.52\text{M}$・B300）：}
+Stage~1 は全 $84$ 層を $146.5\,\text{s}$ で完了（平均活性重み相対 MSE $10.22\%$、恒等置換が $52/84$ 層で勝利）し、0-shot CE 誤差を無重み Frobenius 射影比 $3\times$ 削減した（$+2{,}025$ 対 $+5{,}864\,\text{mn}$）。Stage~2（スクラッチ半量の $5{,}000$ 更新）では、$2{,}500$ 歩（$25\%$ トークン）で既に $10{,}000$ 歩スクラッチ記録に並び（$3.5755$）、最終 $\mathbf{3.50339}$（$\mathrm{PPL}=33.23$、\texttt{Dense151m} $3.49487$ 比 $\mathbf{+8.52\,\text{mn}}$ / $+0.28\,\text{PPL}$）へ到達し、\textbf{スクラッチ差 $+80.17\,\text{mn}$ の $89.4\%$ を 100\% 静的 Drop-In のまま回収}した。}
+
+\bi{\emph{Result~B (Real 8B pretrained LLM: \texttt{Qwen3-8B-Base} $\to$ $3.00\times$ \texttt{BD-GLR4}, B300):}
+Applying the exact same drop-in pipeline to \texttt{Qwen/Qwen3-8B-Base}~\cite{qwen3}
+($36\text{L}, D{=}4096, d_{\rm ff}{=}12288, d_{\rm kv}{=}1024$, $6.95\text{B}\to 2.315\text{B}$ BB
+= $3.0006\times$ compression, $G{=}4, p{=}1024$, $73.9\,\text{GiB}$ VRAM) completes GPU-direct
+covariance calibration in $31.3\,\text{s}$ and all $252$ layers of FP64 Weighted ALS in
+$179.9\,\text{s}$. Remarkably, the \emph{exact same per-role activation MSE hierarchy}
+emerges across a $46\times$ jump in model scale ($151\text{M}\to 8\text{B}$): routing
+projections (\texttt{q/k/gate}) compress cleanly ($3.3$--$7.5\%$ MSE), whereas associative
+readout projections (\texttt{down/v/up}) carry up to $8.7\times$ higher reconstruction
+error ($12$--$29\%$ MSE), directly quantifying why role-adaptive parameter density
+$c_\ell$ is an intrinsic property of Transformer layers. Stage~2 recovery on FineWeb-Edu
+slashes WikiText-2-raw PPL by $158\times$ within just $8.2\text{M}$ tokens ($6{,}624\to 41.76$
+at step~$250$, with further updates logged below).}
+{\emph{結果 B（実 pretrained 8B LLM：\texttt{Qwen3-8B-Base} $\to$ $3.00\times$ \texttt{BD-GLR4}・B300）：}
+同一パイプラインを \texttt{Qwen/Qwen3-8B-Base}~\cite{qwen3}（$36\text{L},D{=}4096,d_{\rm ff}{=}12288,d_{\rm kv}{=}1024$、BB $6.95\text{B}\to 2.315\text{B}$ = $3.0006\times$ 圧縮、$G{=}4,p{=}1024$、VRAM $73.9\,\text{GiB}$）へ適用すると、GPU 直接共分散計測 $31.3\,\text{s}$・全 $252$ 層 FP64 重み付き ALS $179.9\,\text{s}$ で完了した。特筆すべきことに、規模が $46\times$ 異なる $151\text{M}$ と $8\text{B}$ で\emph{完全に同一の役割別活性 MSE 階層}が出現した：ルーティング射影（\texttt{q/k/gate}）は $3.3$--$7.5\%$ と極めて低誤差に圧縮される一方、知識読出射影（\texttt{down/v/up}）は最大 $8.7\times$ 高い誤差（$12$--$29\%$）を示し、役割依存の固有密度 $c_\ell$ の存在を定量実証した。Stage~2 ではわずか $8.2\text{M}$ トークン（$250$ 歩）で WikiText-2-raw PPL を $158\times$ 削減（$6{,}624\to 41.76$）し、さらなる回復推移を次表に示す。}
+
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{2.8pt}\renewcommand{\arraystretch}{1.05}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+\bi{Stage~1 weighted rel.\ MSE by role}{Stage~1 役割別活性重み相対 MSE} & \texttt{q} & \texttt{k} & \texttt{gate} & \texttt{o} & \texttt{up} & \texttt{v} & \texttt{down}\\
+\midrule
+\texttt{Dense151m} ($151\text{M}\to 51.5\text{M}$, $2.93\times$) & 3.57\% & 4.26\% & 5.64\% & 7.81\% & 12.38\% & 15.82\% & 22.02\%\\
+\texttt{Qwen3-8B-Base} ($6.95\text{B}\to 2.32\text{B}$, $3.00\times$) & 3.30\% & 5.63\% & 7.45\% & 21.78\% & 22.19\% & 25.91\% & 28.86\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{2.8pt}\renewcommand{\arraystretch}{1.05}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+\bi{Track~2 Distillation run ($3\times$ static \texttt{BD-GLR4})}{Track~2 蒸留実験（$3\times$ 静的 \texttt{BD-GLR4}）} & \bi{Stage / Step}{段階 / 歩数} & \bi{Tokens}{トークン} & \bi{FineWeb Val CE (PPL)}{FineWeb 検証 CE (PPL)} & \bi{WT2-raw PPL}{WT2-raw PPL} & \bi{vs.\ Teacher}{対教師差}\\
+\midrule
+\texttt{Dense151m} ($151.0\text{M}\to 51.5\text{M}$, $2.93\times$) & Teacher & --- & 3.49487 (32.95) & --- & $0.00\,\text{mn}$\\
+ & Stage~1 0-shot & 0 & 5.5195\phantom{0} (249.5) & --- & $+2{,}025\,\text{mn}$\\
+ & Stage~2 step~2,500 & 81.9M & 3.5755\phantom{0} (35.71) & --- & $+80.6\,\text{mn}$\\
+ & \textbf{Stage~2 step~5,000} & \textbf{163.8M} & \textbf{3.50339} (\textbf{33.23}) & --- & $\mathbf{+8.52\,\text{mn}}$\\
+\midrule
+\texttt{Qwen3-8B-Base} ($6.95\text{B}\to 2.32\text{B}$, $3.00\times$) & Teacher & --- & 2.15387 (8.62) & 7.76 & $0.00$\\
+ & Stage~1 0-shot & 0 & 7.8083\phantom{0} (2460.9) & 6624.3 & $+5.654$\\
+ & Stage~2 step~250 & 8.2M & 3.3477\phantom{0} (28.44) & 41.76 & $+1.194$\\
+ & Stage~2 step~500 & 16.4M & 3.1685\phantom{0} (23.77) & 33.19 & $+1.015$\\
+\bottomrule
+\end{tabular*}
+\end{center}

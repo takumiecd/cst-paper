@@ -406,6 +406,175 @@ def check_v04_unified_theory(compare):
     print("v0.4 unified theory (Lemma 1, Prop 5-6, Thm 3-6) checks passed.")
 
 
+def check_v05_bdglr_theory(compare):
+    """FP64 verification of Theorem 7 (Coupled Full-JTJ spectrum) and Prop. 9 (Weighted ALS)."""
+    G, p, q, k = 4, 4, 6, 3
+    m, n = G * p, G * q
+    eps = 1e-3
+
+    # Build orthonormal U in St(m, k) and full-rank B in R^{n x k}.
+    U, _ = torch.linalg.qr(torch.randn(m, k), mode="reduced")
+    B = torch.randn(n, k)
+    D = torch.randn(G, p, q)
+
+    def horiz(Z):
+        return Z - U @ (U.T @ Z)
+
+    # Theorem 7(i): exact horizontal (U, B) decoupling <dU B^T, U dB^T>_F == 0.
+    dU = horiz(torch.randn(m, k))
+    dB = torch.randn(n, k)
+    cross_ub = ((dU @ B.T) * (U @ dB.T)).sum()
+    check(cross_ub, torch.tensor(0.0), atol=1e-13)
+
+    # Build explicit orthonormal basis for the horizontal tangent space H_U.
+    # D basis: G*p*q; U horizontal basis: (m-k)*k using Q_perp; B basis: n*k.
+    Q_full, _ = torch.linalg.qr(
+        torch.cat([U, torch.randn(m, m - k)], dim=1), mode="complete"
+    )
+    U_perp = Q_full[:, k:]  # (m, m - k), U^T U_perp = 0
+    check(U.T @ U_perp, torch.zeros(k, m - k), atol=1e-13)
+
+    # Preconditioner P = blkdiag((1+eps)^{-1/2} I_D, (B^T B + eps I)^{-1/2}, (1+eps)^{-1/2} I_B).
+    evals_b, evecs_b = torch.linalg.eigh(B.T @ B)
+    P_U = (evecs_b * (evals_b + eps).rsqrt().unsqueeze(0)) @ evecs_b.T
+    inv_sqrt_1 = 1.0 / math.sqrt(1.0 + eps)
+
+    # Construct explicit ambient Jacobian columns after applying P:
+    # J_P = [J_D P_D, J_U P_U, J_B P_B] in R^{(m*n) x d_tot}
+    cols_D = []
+    for g in range(G):
+        for i in range(p):
+            for j in range(q):
+                E = torch.zeros(m, n)
+                E[g * p + i, g * q + j] = inv_sqrt_1
+                cols_D.append(E.reshape(-1))
+    JP_D = torch.stack(cols_D, dim=1)
+
+    cols_U = []
+    B_tilde = B @ P_U  # (n, k)
+    for a in range(m - k):
+        for r in range(k):
+            E = torch.outer(U_perp[:, a], B_tilde[:, r])
+            cols_U.append(E.reshape(-1))
+    JP_U = torch.stack(cols_U, dim=1)
+
+    cols_B = []
+    for j in range(n):
+        for r in range(k):
+            E = torch.zeros(m, n)
+            E[:, j] = U[:, r] * inv_sqrt_1
+            cols_B.append(E.reshape(-1))
+    JP_B = torch.stack(cols_B, dim=1)
+
+    # Add damping term eps * P^2 to form exact B_op = P (J^T J + eps I) P on H_U.
+    dD, dU_dim, dB_dim = JP_D.shape[1], JP_U.shape[1], JP_B.shape[1]
+    JP_UB = torch.cat([JP_U, JP_B], dim=1)
+
+    B_DD = JP_D.T @ JP_D + eps * (inv_sqrt_1**2) * torch.eye(dD)
+    B_UU = JP_U.T @ JP_U + eps * torch.kron(torch.eye(m - k), P_U @ P_U)
+    B_BB = JP_B.T @ JP_B + eps * (inv_sqrt_1**2) * torch.eye(dB_dim)
+    B_UB_cross = JP_U.T @ JP_B
+    C = JP_D.T @ JP_UB
+
+    # Theorem 7(ii): exact identity diagonal blocks and zero (U, B) off-diagonal block.
+    check(B_DD, torch.eye(dD), atol=1e-12)
+    check(B_UU, torch.eye(dU_dim), atol=1e-12)
+    check(B_BB, torch.eye(dB_dim), atol=1e-12)
+    check(B_UB_cross, torch.zeros(dU_dim, dB_dim), atol=1e-12)
+
+    B_op = torch.block_diag(B_DD, torch.eye(dU_dim + dB_dim))
+    B_op[:dD, dD:] = C
+    B_op[dD:, :dD] = C.T
+
+    # Theorem 7(ii)-(iii): exact spectrum {1} U {1 +- sigma_i(C)}, ||C||_op <= (1+eps)^{-1/2} < 1.
+    evals_B = torch.linalg.eigvalsh(B_op)
+    svals_C = torch.linalg.svdvals(C)
+    c_norm = float(svals_C[0].item())
+    assert c_norm <= inv_sqrt_1 + 1e-12
+    assert c_norm < 1.0
+    check(evals_B[0], torch.tensor(1.0 - c_norm), atol=1e-12)
+    check(evals_B[-1], torch.tensor(1.0 + c_norm), atol=1e-12)
+    cond_exact = float((evals_B[-1] / evals_B[0]).item())
+    check(torch.tensor(cond_exact), torch.tensor((1.0 + c_norm) / (1.0 - c_norm)), atol=1e-11)
+
+    # Proposition 9: monotonic Weighted ALS in both wide and tall orientations.
+    for wide in (True, False):
+        W_t = torch.randn(m, n)
+        dim_h = n if wide else m
+        A_h = torch.randn(dim_h, dim_h)
+        H = A_h @ A_h.T / dim_h + 0.05 * torch.eye(dim_h)
+        eh, vh = torch.linalg.eigh(H)
+        sqrt_H = (vh * eh.sqrt().unsqueeze(0)) @ vh.T
+        inv_sqrt_H = (vh * eh.rsqrt().unsqueeze(0)) @ vh.T
+        blk = q if wide else p
+        H_gg_inv = [
+            torch.linalg.inv(H[g * blk : (g + 1) * blk, g * blk : (g + 1) * blk])
+            for g in range(G)
+        ]
+
+        def w_loss(D_cur, U_cur, B_cur):
+            Wh = U_cur @ B_cur.T
+            Wh.view(G, p, G, q).diagonal(dim1=0, dim2=2).add_(D_cur.permute(1, 2, 0))
+            diff = W_t - Wh
+            weighted = diff @ sqrt_H if wide else sqrt_H @ diff
+            return float(weighted.pow(2).sum().item())
+
+        D_c = torch.zeros(G, p, q)
+        U_c = torch.zeros(m, k)
+        B_c = torch.zeros(n, k)
+        prev = w_loss(D_c, U_c, B_c)
+        for _ in range(8):
+            R = W_t.clone()
+            R.view(G, p, G, q).diagonal(dim1=0, dim2=2).sub_(D_c.permute(1, 2, 0))
+            if wide:
+                Uk, Sk, Vhk = torch.linalg.svd(R @ sqrt_H, full_matrices=False)
+                U_c = Uk[:, :k].contiguous()
+                B_c = (inv_sqrt_H @ (Vhk[:k, :].T * Sk[:k].unsqueeze(0))).contiguous()
+            else:
+                Uk, Sk, Vhk = torch.linalg.svd(sqrt_H @ R, full_matrices=False)
+                Qu, Ru = torch.linalg.qr(inv_sqrt_H @ Uk[:, :k], mode="reduced")
+                U_c = Qu.contiguous()
+                B_c = ((Vhk[:k, :].T * Sk[:k].unsqueeze(0)) @ Ru.T).contiguous()
+            check(U_c.T @ U_c, torch.eye(k), atol=1e-13)
+            cur = w_loss(D_c, U_c, B_c)
+            assert cur <= prev + 1e-10
+            prev = cur
+
+            E = W_t - U_c @ B_c.T
+            if wide:
+                M = E @ H
+                for g in range(G):
+                    D_c[g] = M[g * p : (g + 1) * p, g * q : (g + 1) * q] @ H_gg_inv[g]
+            else:
+                M = H @ E
+                for g in range(G):
+                    D_c[g] = H_gg_inv[g] @ M[g * p : (g + 1) * p, g * q : (g + 1) * q]
+            cur = w_loss(D_c, U_c, B_c)
+            assert cur <= prev + 1e-10
+            prev = cur
+
+    if compare:
+        from torchcst import CoupledBDGLRGramOp, fit_bdglr_weighted_als
+
+        op = CoupledBDGLRGramOp(D, U, B, G, p, q, k, eps)
+        v_raw = torch.randn(D.numel() + U.numel() + B.numel())
+        v = op.project_tangent(v_raw)
+        w1 = torch.randn_like(v)
+        w1 = op.project_tangent(w1)
+        check(torch.dot(v, op.gram(w1)), torch.dot(op.gram(v), w1), atol=1e-12)
+        pm_id = torch.arange(m, dtype=torch.long)
+        pn_id = torch.arange(n, dtype=torch.long)
+        W_test = torch.randn(m, n)
+        A_n = torch.randn(n, n)
+        H_n = A_n @ A_n.T / n + 0.05 * torch.eye(n)
+        _, U_f, _, w_err, _ = fit_bdglr_weighted_als(
+            W_test, H_n, G=G, p=p, q=q, k=k, transposed=False, pm=pm_id, pn=pn_id
+        )
+        check(U_f.T @ U_f, torch.eye(k), atol=1e-13)
+        assert w_err < 1.0
+    print("v0.5 BD-GLR theory (Thm 7 exact Gram spectrum, Prop 9 monotonic Weighted ALS) checks passed.")
+
+
 if __name__ == "__main__":
     torch.set_num_threads(2)
     torch.set_default_dtype(torch.float64)
@@ -426,5 +595,6 @@ if __name__ == "__main__":
     check_density_law()
     check_spectral_equivalence()
     check_v04_unified_theory(args.torchcst)
+    check_v05_bdglr_theory(args.torchcst)
     check_optimizer(_wave, metric, check, args.torchcst)
     print("All manuscript checks passed.")

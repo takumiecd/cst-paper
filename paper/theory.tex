@@ -39,8 +39,17 @@ amplitude pump ($\Delta(a^2)=(1+\frac{8\beta_1}{1+\beta_1})\eta^2$) of guard-fre
 and map the pure 1-epoch long-horizon frontier: at 8B ($23.2\times$ reduction, $98.3\text{M}$
 fresh tokens, \texttt{gc=OFF}), All-CST FP8 runs $1.17\times$ faster than 8B Full Dense
 BF16, leads through $73.7\text{M}$ tokens ($-0.152$ CE at 1k), and finishes within
-$+0.0150$ CE ($3.7976$ vs.\ $3.7826$, winning by $\approx 0.05$ CE at equal wall-clock time).}
-{学習変数を幅 $D$ の二乗ではなく線形に抑えながら広い層を保つ。Split Fourier の各 Atom は符号付き振幅・二つの連続位置・二つのスペクトル角を持つ。線形予算の近似定理とガウス入力下の幅 $4D$ GELU 分離定理を証明した上で、座標歪みを根本から排除する\emph{正規直交接フレーム CSTAdam}（アルゴリズム1）を提案する。本手法は各 Atom の大域滑らかな正規直交 5 フレーム $U_r(\xi_r)$ 上でペナルティゼロ（$K=0$）・厳密 Variable Projection / $\mathrm{Gr}(1,N)$ 円錐レトラクション（$\|w_r\|_2\le\tfrac12$）・保護閾値なしの縮小一次モーメント輸送（$\|U_+^\top U_-\|_{\op}\le1$）を行う。直積直交不変性のみから自由変数ゼロの転移則 $\eta=\kappa\,\eta_D$（$\kappa=N/(5A)$＝圧縮比）を導き、異方性特徴下ではイェンセンの不等式により全結合 Adam を厳密に上回る期待降下ボーナスを示した。さらに $O(D)$ フルランク幅特徴学習と、CompleteP（$\alpha=1.0$・FP32 残差累積・$\mu$P 境界層）が CST 唯一の深さ不変指数であることを証明する。正規直交半整数周波数基底での動的 FP8 実行は精度劣化ゼロ（4B で BF16 比 $4.68335$ 対 $4.68343$ CE）を保ち、NVIDIA B300（\texttt{SM103a}）上の最適化スタックは $1.65$--$2.08\times$ 高速化・最適化器 $60$--$82.5\times$ 高速化を達成し、8B 全層 CST は勾配チェックポイントなしで 8B 全結合（BF16 $1{,}762\,\text{ms}$・FP8 $1{,}929\,\text{ms}$）を実測速度で逆転（$1{,}695\,\text{ms/step}$）、GC 有効時は VRAM を $5.09\times$ 削減（$21.0$ 対 $107.1\,\text{GiB}$）する。FineWeb-Edu では単一基準（\texttt{lr=1.8e-3}）のゼロ調整転移で $D=1024$（$5.85\times$）・2B（$11.7\times$）・4B（$16.0\times$）・8B（$23.2\times$）の4規模すべてで同予算 Thin-Dense および Full Dense（2B $2\times$LR 対照を含む）に勝利し、$D=512$ の3シード・低ランク・位置固定アブレーションでも優位を確認した。さらに長期学習のランジュバン温度（$T_{\rm CST}/T_{\rm Dense}=c\kappa$）と遠心振幅ポンプ（$\Delta(a^2)=(1+\frac{8\beta_1}{1+\beta_1})\eta^2$）を導出し、純粋 1-Epoch 長期検証では 8B 全層 CST FP8（$23.2\times$ 圧縮・\texttt{gc=OFF}・$1.17\times$ 高速）が 8B 全結合を $73.7\text{M}$ トークンまでリード（1k で $-0.152$ CE）し、$98.3\text{M}$ トークン到達時も $+0.0150$ CE 差（$3.7976$ 対 $3.7826$、同一経過時間では約 $0.05$ CE 勝）に肉薄することを示した。}}
+$+0.0150$ CE ($3.7976$ vs.\ $3.7826$, winning by $\approx 0.05$ CE at equal wall-clock time).
+Finally, Section~\ref{sec:bdglr} introduces pure static drop-in \texttt{BD-GLR}
+($W=P^\top(\operatorname{blkdiag}(D)+U B^\top)Q$) with exact Coupled Full-$(J^\top J+\varepsilon I)^{-1/2}$
+Grassmann-AdamW (Theorem~7) and monotonic Activation-Weighted ALS distillation (Proposition~9):
+holding block size $p=256$ fixed ($\alpha=1.0$), $10{,}000$-step scratch training beats
+equal-total-parameter Dense at both $D=1024$ ($-8.1\,\text{mn}$) and $D=2048$ ($5.86\times$
+compression, $3.48897$ vs.\ \texttt{Dense151m} $3.49487$, $-5.9\,\text{mn}$ with $31.8\%$
+fewer BB params), while distilling \texttt{Dense151m} into $2.93\times$ static \texttt{BD-GLR4}
+recovers $89.4\%$ of the scratch gap ($3.50339$, $+8.52\,\text{mn}$) and scales directly to
+pretrained \texttt{Qwen3-8B-Base} ($6.95\text{B}\to 2.32\text{B}$ BB).}
+{学習変数を幅 $D$ の二乗ではなく線形に抑えながら広い層を保つ。Split Fourier の各 Atom は符号付き振幅・二つの連続位置・二つのスペクトル角を持つ。線形予算の近似定理とガウス入力下の幅 $4D$ GELU 分離定理を証明した上で、座標歪みを根本から排除する\emph{正規直交接フレーム CSTAdam}（アルゴリズム1）を提案する。本手法は各 Atom の大域滑らかな正規直交 5 フレーム $U_r(\xi_r)$ 上でペナルティゼロ（$K=0$）・厳密 Variable Projection / $\mathrm{Gr}(1,N)$ 円錐レトラクション（$\|w_r\|_2\le\tfrac12$）・保護閾値なしの縮小一次モーメント輸送（$\|U_+^\top U_-\|_{\op}\le1$）を行う。直積直交不変性のみから自由変数ゼロの転移則 $\eta=\kappa\,\eta_D$（$\kappa=N/(5A)$＝圧縮比）を導き、異方性特徴下ではイェンセンの不等式により全結合 Adam を厳密に上回る期待降下ボーナスを示した。さらに $O(D)$ フルランク幅特徴学習と、CompleteP（$\alpha=1.0$・FP32 残差累積・$\mu$P 境界層）が CST 唯一の深さ不変指数であることを証明する。正規直交半整数周波数基底での動的 FP8 実行は精度劣化ゼロ（4B で BF16 比 $4.68335$ 対 $4.68343$ CE）を保ち、NVIDIA B300（\texttt{SM103a}）上の最適化スタックは $1.65$--$2.08\times$ 高速化・最適化器 $60$--$82.5\times$ 高速化を達成し、8B 全層 CST は勾配チェックポイントなしで 8B 全結合（BF16 $1{,}762\,\text{ms}$・FP8 $1{,}929\,\text{ms}$）を実測速度で逆転（$1{,}695\,\text{ms/step}$）、GC 有効時は VRAM を $5.09\times$ 削減（$21.0$ 対 $107.1\,\text{GiB}$）する。FineWeb-Edu では単一基準（\texttt{lr=1.8e-3}）のゼロ調整転移で $D=1024$（$5.85\times$）・2B（$11.7\times$）・4B（$16.0\times$）・8B（$23.2\times$）の4規模すべてで同予算 Thin-Dense および Full Dense（2B $2\times$LR 対照を含む）に勝利し、$D=512$ の3シード・低ランク・位置固定アブレーションでも優位を確認した。さらに長期学習のランジュバン温度（$T_{\rm CST}/T_{\rm Dense}=c\kappa$）と遠心振幅ポンプ（$\Delta(a^2)=(1+\frac{8\beta_1}{1+\beta_1})\eta^2$）を導出し、純粋 1-Epoch 長期検証では 8B 全層 CST FP8（$23.2\times$ 圧縮・\texttt{gc=OFF}・$1.17\times$ 高速）が 8B 全結合を $73.7\text{M}$ トークンまでリード（1k で $-0.152$ CE）し、$98.3\text{M}$ トークン到達時も $+0.0150$ CE 差（$3.7976$ 対 $3.7826$、同一経過時間では約 $0.05$ CE 勝）に肉薄することを示した。最後に第\ref{sec:bdglr}節で純粋静的 Drop-In の \texttt{BD-GLR}（$W=P^\top(\operatorname{blkdiag}(D)+UB^\top)Q$）・厳密結合フル $(J^\top J+\varepsilon I)^{-1/2}$ Grassmann-AdamW（定理7）・単調活性重み付き ALS 蒸留（命題9）を導入し、厳密線形スケーリング（$p=256$ 固定・$\alpha=1.0$）の 10,000 更新で $D=1024$（$-8.1\,\text{mn}$）および $D=2048$（$5.86\times$ 圧縮・$3.48897$ 対 \texttt{Dense151m} $3.49487$、BB $31.8\%$ 少で $-5.9\,\text{mn}$ 勝）の双方で同総変数全結合に勝利、さらに \texttt{Dense151m} 蒸留でスクラッチ差の $89.4\%$ を回収（$3.50339$、$+8.52\,\text{mn}$）し実 8B モデル \texttt{Qwen3-8B-Base} への変換も実証した。}}
 \smallskip
 \parttitle{What does a parameter buy?}{学習変数の数と中間層の幅}
 \bi{Consider one bias-free feed-forward block, with each input represented by a column.
@@ -101,6 +110,8 @@ results.}
 \input{spectral_execution.tex}
 \clearpage
 \input{empirical_modern_llm.tex}
+\clearpage
+\input{bd_glr.tex}
 \clearpage
 \input{empirical_calibration.tex}
 \clearpage
